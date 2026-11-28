@@ -85,8 +85,8 @@ public sealed class ContentGroupService : IContentGroupService
                 ? dbQuery.OrderByDescending(p => p.Translations.Where(t => culture == null || t.CultureCode == culture).Select(t => t.Title).FirstOrDefault())
                 : dbQuery.OrderBy(p => p.Translations.Where(t => culture == null || t.CultureCode == culture).Select(t => t.Title).FirstOrDefault()),
             SortByConstants.Locations => query.SortDescending
-                ? dbQuery.OrderByDescending(PlacementSortHelper.GetOrCreatePlacementSortExpression(culture))
-                : dbQuery.OrderBy(PlacementSortHelper.GetOrCreatePlacementSortExpression(culture)),
+                ? dbQuery.OrderByDescending(p => p.PlaceToShow)
+                : dbQuery.OrderBy(p => p.PlaceToShow),
             SortByConstants.CreatedAt => query.SortDescending
                 ? dbQuery.OrderByDescending(p => p.CreatedAtUtc)
                 : dbQuery.OrderBy(p => p.CreatedAtUtc),
