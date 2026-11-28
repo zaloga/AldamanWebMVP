@@ -1,4 +1,5 @@
 using Aldaman.Services.Configuration;
+using Aldaman.Services.Constants;
 using Aldaman.Services.Dtos.General;
 using Aldaman.Services.Dtos.Media;
 using Aldaman.Services.Interfaces;
@@ -34,6 +35,12 @@ public class MediaController : BaseAdminController
 
     public async Task<IActionResult> Index([FromQuery] PaginationQuery query, [FromQuery] bool deleted = false, CancellationToken cancellationToken = default)
     {
+        if (!Request.Query.ContainsKey(SortByConstants.SortBy))
+        {
+            query.SortBy = deleted ? SortByConstants.DeletedAt : SortByConstants.UploadedAt;
+            query.SortDescending = true;
+        }
+
         PagedResultDto<MediaAssetDto> result = await MediaService.ListAssetsAsync(query, filterDeleted: deleted, ct: cancellationToken);
         return View(result);
     }

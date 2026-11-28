@@ -96,7 +96,9 @@ public sealed class ContactService : IContactService
             TotalCount = totalCount,
             Page = query.Page,
             PageSize = query.PageSize,
-            IsDeleted = filterDeleted
+            IsDeleted = filterDeleted,
+            SortBy = query.SortBy,
+            SortDescending = query.SortDescending
         };
     }
 

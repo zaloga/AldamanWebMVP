@@ -159,7 +159,9 @@ public sealed class ContentGroupService : IContentGroupService
             TotalCount = totalCount,
             Page = query.Page,
             PageSize = query.PageSize,
-            IsDeleted = filterDeleted
+            IsDeleted = filterDeleted,
+            SortBy = query.SortBy,
+            SortDescending = query.SortDescending
         };
     }
 

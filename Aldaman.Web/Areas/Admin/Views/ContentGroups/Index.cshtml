@@ -20,8 +20,8 @@
         {
             <input type="hidden" name="deleted" value="true" />
         }
-        <input type="hidden" name="@SortByConstants.SortBy" value="@(Context.Request.Query[SortByConstants.SortBy].ToString() is { Length: > 0 } sb ? sb : SortByConstants.GroupOrder)" />
-        <input type="hidden" name="@SortByConstants.SortDescending" value="@(Context.Request.Query[SortByConstants.SortDescending].ToString() is { Length: > 0 } sd ? sd : "false")" />
+        <input type="hidden" name="@SortByConstants.SortBy" value="@Model.SortBy" />
+        <input type="hidden" name="@SortByConstants.SortDescending" value="@Model.SortDescending.ToString().ToLowerInvariant()" />
         <div class="col-md-9 col-lg-10">
             <div class="input-group">
                 <span class="input-group-text border-end-0">

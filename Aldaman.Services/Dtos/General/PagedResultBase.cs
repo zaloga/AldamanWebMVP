@@ -13,4 +13,7 @@ public class PagedResultBase
     public int TotalPages => (int)Math.Ceiling((double)TotalCount / PageSize);
     public bool HasPreviousPage => Page > 1;
     public bool HasNextPage => Page < TotalPages;
+
+    public string? SortBy { get; set; }
+    public bool SortDescending { get; set; }
 }

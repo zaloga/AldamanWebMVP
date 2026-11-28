@@ -187,7 +187,9 @@ public sealed class ContentService : IContentService
             TotalCount = totalCount,
             Page = query.Page,
             PageSize = query.PageSize,
-            IsDeleted = filterDeleted
+            IsDeleted = filterDeleted,
+            SortBy = query.SortBy,
+            SortDescending = query.SortDescending
         };
     }
 

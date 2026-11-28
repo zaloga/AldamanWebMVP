@@ -98,7 +98,9 @@ public sealed class MediaService : IMediaService
             TotalCount = totalCount,
             Page = query.Page,
             PageSize = query.PageSize,
-            IsDeleted = filterDeleted
+            IsDeleted = filterDeleted,
+            SortBy = query.SortBy,
+            SortDescending = query.SortDescending
         };
     }
 

@@ -1,3 +1,4 @@
+using Aldaman.Services.Constants;
 using Aldaman.Services.Dtos.ContactMessage;
 using Aldaman.Services.Dtos.General;
 using Aldaman.Services.Interfaces;
@@ -19,6 +20,12 @@ public class ContactMessagesController : BaseAdminController
 
     public async Task<IActionResult> Index([FromQuery] PaginationQuery query, [FromQuery] bool deleted = false, CancellationToken cancellationToken = default)
     {
+        if (!Request.Query.ContainsKey(SortByConstants.SortBy))
+        {
+            query.SortBy = deleted ? SortByConstants.DeletedAt : SortByConstants.CreatedAt;
+            query.SortDescending = true;
+        }
+
         PagedResultDto<ContactMessageDto> result = await ContactService.GetPagedMessagesAsync(query, filterDeleted: deleted, ct: cancellationToken);
         return View(result);
     }

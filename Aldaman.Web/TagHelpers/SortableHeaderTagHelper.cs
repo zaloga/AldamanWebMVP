@@ -1,4 +1,5 @@
 using Aldaman.Services.Constants;
+using Aldaman.Services.Dtos.General;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.AspNetCore.Razor.TagHelpers;
@@ -40,12 +41,21 @@ public class SortableHeaderTagHelper : TagHelper
         string? currentSortBy = query[SortByConstants.SortBy];
         string? currentSortDescStr = query[SortByConstants.SortDescending];
 
+        PagedResultBase? pagedResult = ViewContext.ViewData.Model as PagedResultBase;
+
+        if (string.IsNullOrEmpty(currentSortBy) && pagedResult != null)
+        {
+            currentSortBy = pagedResult.SortBy;
+        }
+
         bool isCurrentSort = string.Equals(SortBy, currentSortBy, StringComparison.OrdinalIgnoreCase);
 
         bool currentIsDescending;
         if (string.IsNullOrEmpty(currentSortDescStr))
         {
-            currentIsDescending = DefaultDescending;
+            currentIsDescending = isCurrentSort && pagedResult != null
+                ? pagedResult.SortDescending
+                : DefaultDescending;
         }
         else
         {
