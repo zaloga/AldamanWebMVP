@@ -3,7 +3,6 @@ using System.Globalization;
 using System.Linq.Expressions;
 using System.Reflection;
 using System.Resources;
-using Aldaman.Persistence.Constants;
 using Aldaman.Persistence.Entities;
 using Aldaman.Persistence.Enums;
 using Aldaman.Services.Constants;
@@ -17,8 +16,15 @@ namespace Aldaman.Services.Helpers;
 /// </summary>
 public static class PlacementSortHelper
 {
+    /// <summary>
+    /// Thread-safe cache storing pre-built sorting expressions keyed by normalized culture code.
+    /// </summary>
     private static readonly ConcurrentDictionary<string, Expression<Func<ContentGroupEntity, string>>> ContentGroupPlacementSortCache = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// Cached <see cref="MethodInfo"/> for <c>EF.Functions.Collate</c>, used when dynamically building expression call nodes.
+    /// The empty strings <c>("", "")</c> are compile-time dummy arguments required to resolve the method overload in the expression tree and are never evaluated at runtime.
+    /// </summary>
     private static readonly MethodInfo CollateMethod = ((MethodCallExpression)((Expression<Func<string>>)(() => EF.Functions.Collate("", ""))).Body).Method;
 
     private static readonly (PlaceToShowEnum Flag, string ResourceKey)[] FlagDefinitions =
@@ -32,17 +38,19 @@ public static class PlacementSortHelper
     private const int TotalCombinations = 16; // 2^4 combinations for PlaceToShowEnum flags
 
     /// <summary>
-    /// Gets or creates a cached sorting expression for ContentGroupEntity.PlaceToShow.
+    /// Returns a cached LINQ expression that maps <see cref="PlaceToShowEnum"/> flags to localized display text
+    /// via a SQL CASE statement, enabling culture-aware alphabetical sorting directly in the database.
     /// </summary>
-    /// <param name="culture">The target culture code (e.g. "cs", "en").</param>
-    /// <returns>The compiled LINQ expression with explicit MSSQL collation.</returns>
+    /// <param name="culture">Target culture code for localized labels and SQL collation (e.g. "cs", "en").</param>
+    /// <returns>A collated string expression for EF Core OrderBy queries.</returns>
     public static Expression<Func<ContentGroupEntity, string>> GetOrCreatePlacementSortExpression(string? culture)
     {
         string normalizedCulture = CultureHelper.NormalizeCulture(culture);
 
         return ContentGroupPlacementSortCache.GetOrAdd(normalizedCulture, static cult =>
         {
-            var (labelsByValue, collation) = BuildLabelsAndCollation(cult);
+            string[] labelsByValue = BuildLocalizedLabels(cult);
+            string collation = MsSqlCollationConstants.GetCollationForCulture(cult);
 
             ParameterExpression parameter = Expression.Parameter(typeof(ContentGroupEntity), "p");
             MemberExpression property = Expression.Property(parameter, nameof(ContentGroupEntity.PlaceToShow));
@@ -53,11 +61,11 @@ public static class PlacementSortHelper
             // Build nested conditional expressions: p.PlaceToShow == Flag ? Label : ElseBody
             for (int i = TotalCombinations - 1; i >= 1; i--)
             {
-                BinaryExpression test = Expression.Equal(
+                BinaryExpression matchesPlacementValue = Expression.Equal(
                     property,
                     Expression.Constant((PlaceToShowEnum)i, typeof(PlaceToShowEnum)));
 
-                body = Expression.Condition(test, Expression.Constant(labelsByValue[i]), body);
+                body = Expression.Condition(matchesPlacementValue, Expression.Constant(labelsByValue[i]), body);
             }
 
             // Wrap with EF.Functions.Collate(body, collation)
@@ -72,7 +80,11 @@ public static class PlacementSortHelper
         });
     }
 
-    private static (string[] LabelsByValue, string Collation) BuildLabelsAndCollation(string normalizedCulture)
+    /// <summary>
+    /// Generates an array of localized display strings for all 16 possible <see cref="PlaceToShowEnum"/> flag combinations,
+    /// indexed by their integer value (0 to 15).
+    /// </summary>
+    private static string[] BuildLocalizedLabels(string normalizedCulture)
     {
         CultureInfo cultureInfo = CultureInfo.GetCultureInfo(normalizedCulture);
         ResourceManager resourceManager = new(typeof(UIResources));
@@ -105,9 +117,7 @@ public static class PlacementSortHelper
             labelsByValue[i] = string.Join(", ", parts);
         }
 
-        string collation = MsSqlCollationConstants.GetCollationForCulture(normalizedCulture);
-
-        return (labelsByValue, collation);
+        return labelsByValue;
     }
 
     private static string GetResourceString(ResourceManager resourceManager, string resourceKey, CultureInfo cultureInfo)
