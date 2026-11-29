@@ -81,6 +81,13 @@ public sealed class ContentGroupService : IContentGroupService
         // Sorting
         IOrderedQueryable<ContentGroupEntity> orderedQuery = query.SortBy switch
         {
+            SortByConstants.Status => filterDeleted
+                ? (query.SortDescending
+                    ? dbQuery.OrderByDescending(p => p.DeletedAtUtc).ThenByDescending(p => p.CreatedAtUtc).ThenByDescending(p => p.UpdatedAtUtc)
+                    : dbQuery.OrderBy(p => p.DeletedAtUtc).ThenBy(p => p.CreatedAtUtc).ThenBy(p => p.UpdatedAtUtc))
+                : (query.SortDescending
+                    ? dbQuery.OrderByDescending(p => p.CreatedAtUtc).ThenByDescending(p => p.UpdatedAtUtc)
+                    : dbQuery.OrderBy(p => p.CreatedAtUtc).ThenBy(p => p.UpdatedAtUtc)),
             SortByConstants.Title => query.SortDescending
                 ? dbQuery.OrderByDescending(p => p.Translations.Where(t => culture == null || t.CultureCode == culture).Select(t => t.Title).FirstOrDefault())
                 : dbQuery.OrderBy(p => p.Translations.Where(t => culture == null || t.CultureCode == culture).Select(t => t.Title).FirstOrDefault()),
@@ -97,12 +104,14 @@ public sealed class ContentGroupService : IContentGroupService
                 ? dbQuery.OrderByDescending(p => p.DeletedAtUtc)
                 : dbQuery.OrderBy(p => p.DeletedAtUtc),
             _ => filterDeleted
-                ? dbQuery.OrderByDescending(p => p.DeletedAtUtc)
-                : (query.SortDescending ? dbQuery.OrderByDescending(p => p.GroupOrder) : dbQuery.OrderBy(p => p.GroupOrder))
+                ? dbQuery.OrderByDescending(p => p.DeletedAtUtc).ThenByDescending(p => p.CreatedAtUtc).ThenByDescending(p => p.UpdatedAtUtc)
+                : (query.SortDescending
+                    ? dbQuery.OrderByDescending(p => p.CreatedAtUtc).ThenByDescending(p => p.UpdatedAtUtc)
+                    : dbQuery.OrderBy(p => p.CreatedAtUtc).ThenBy(p => p.UpdatedAtUtc))
         };
 
         // Secondary sort: GroupOrder asc (if not already primary)
-        if (query.SortBy != SortByConstants.GroupOrder && query.SortBy != SortByConstants.PageOrder)
+        if (query.SortBy != SortByConstants.GroupOrder && query.SortBy != SortByConstants.PageOrder && query.SortBy != SortByConstants.Status)
         {
             orderedQuery = orderedQuery.ThenBy(p => p.GroupOrder);
         }
@@ -110,14 +119,14 @@ public sealed class ContentGroupService : IContentGroupService
         // Date fallback desc
         if (filterDeleted)
         {
-            if (query.SortBy != SortByConstants.DeletedAt)
+            if (query.SortBy != SortByConstants.DeletedAt && query.SortBy != SortByConstants.Status)
             {
                 orderedQuery = orderedQuery.ThenByDescending(p => p.DeletedAtUtc);
             }
         }
         else
         {
-            if (query.SortBy != SortByConstants.CreatedAt)
+            if (query.SortBy != SortByConstants.CreatedAt && query.SortBy != SortByConstants.Status)
             {
                 orderedQuery = orderedQuery.ThenByDescending(p => p.CreatedAtUtc);
             }

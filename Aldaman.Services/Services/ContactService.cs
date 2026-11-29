@@ -43,25 +43,35 @@ public sealed class ContactService : IContactService
         // Sorting
         IOrderedQueryable<ContactMessageEntity> orderedQuery = query.SortBy switch
         {
+            SortByConstants.Status => filterDeleted
+                ? (query.SortDescending
+                    ? dbQuery.OrderByDescending(p => p.DeletedAtUtc).ThenByDescending(p => p.CreatedAtUtc)
+                    : dbQuery.OrderBy(p => p.DeletedAtUtc).ThenBy(p => p.CreatedAtUtc))
+                : (query.SortDescending
+                    ? dbQuery.OrderByDescending(p => p.State).ThenByDescending(p => p.CreatedAtUtc).ThenByDescending(p => p.SentAtUtc)
+                    : dbQuery.OrderBy(p => p.State).ThenBy(p => p.CreatedAtUtc).ThenBy(p => p.SentAtUtc)),
+            SortByConstants.Sender => query.SortDescending
+                ? dbQuery.OrderByDescending(p => p.EmailOrPhone)
+                : dbQuery.OrderBy(p => p.EmailOrPhone),
             SortByConstants.CreatedAt => query.SortDescending ? dbQuery.OrderByDescending(p => p.CreatedAtUtc) : dbQuery.OrderBy(p => p.CreatedAtUtc),
             SortByConstants.State => query.SortDescending ? dbQuery.OrderByDescending(p => p.State) : dbQuery.OrderBy(p => p.State),
             SortByConstants.DeletedAt => query.SortDescending ? dbQuery.OrderByDescending(p => p.DeletedAtUtc) : dbQuery.OrderBy(p => p.DeletedAtUtc),
             _ => filterDeleted
-                ? dbQuery.OrderByDescending(p => p.DeletedAtUtc)
-                : dbQuery.OrderByDescending(p => p.CreatedAtUtc)
+                ? dbQuery.OrderByDescending(p => p.DeletedAtUtc).ThenByDescending(p => p.CreatedAtUtc)
+                : dbQuery.OrderByDescending(p => p.State).ThenByDescending(p => p.CreatedAtUtc).ThenByDescending(p => p.SentAtUtc)
         };
 
         // Secondary fallback sorting
         if (filterDeleted)
         {
-            if (query.SortBy != SortByConstants.DeletedAt)
+            if (query.SortBy != SortByConstants.DeletedAt && query.SortBy != SortByConstants.Status)
             {
                 orderedQuery = orderedQuery.ThenByDescending(p => p.DeletedAtUtc);
             }
         }
         else
         {
-            if (query.SortBy != SortByConstants.CreatedAt)
+            if (query.SortBy != SortByConstants.CreatedAt && query.SortBy != SortByConstants.Status)
             {
                 orderedQuery = orderedQuery.ThenByDescending(p => p.CreatedAtUtc);
             }
@@ -141,6 +151,7 @@ public sealed class ContactService : IContactService
         {
             entity.State = ContactMessageState.Failed;
             entity.FailureReason = ex.Message;
+            entity.SentAtUtc = DateTime.UtcNow;
         }
 
         await Context.SaveChangesAsync(ct);

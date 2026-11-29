@@ -54,27 +54,34 @@ public sealed class MediaService : IMediaService
         // Sorting
         IOrderedQueryable<MediaAssetEntity> orderedQuery = query.SortBy switch
         {
+            SortByConstants.Status => filterDeleted
+                ? (query.SortDescending
+                    ? dbQuery.OrderByDescending(p => p.DeletedAtUtc).ThenByDescending(p => p.CreatedAtUtc).ThenByDescending(p => p.UpdatedAtUtc)
+                    : dbQuery.OrderBy(p => p.DeletedAtUtc).ThenBy(p => p.CreatedAtUtc).ThenBy(p => p.UpdatedAtUtc))
+                : (query.SortDescending
+                    ? dbQuery.OrderByDescending(p => p.CreatedAtUtc).ThenByDescending(p => p.UpdatedAtUtc)
+                    : dbQuery.OrderBy(p => p.CreatedAtUtc).ThenBy(p => p.UpdatedAtUtc)),
             SortByConstants.FileName => query.SortDescending ? dbQuery.OrderByDescending(p => p.OriginalFileName) : dbQuery.OrderBy(p => p.OriginalFileName),
             SortByConstants.UploadedAt => query.SortDescending ? dbQuery.OrderByDescending(p => p.CreatedAtUtc) : dbQuery.OrderBy(p => p.CreatedAtUtc),
             SortByConstants.CreatedAt => query.SortDescending ? dbQuery.OrderByDescending(p => p.CreatedAtUtc) : dbQuery.OrderBy(p => p.CreatedAtUtc),
             SortByConstants.Size => query.SortDescending ? dbQuery.OrderByDescending(p => p.FileSize) : dbQuery.OrderBy(p => p.FileSize),
             SortByConstants.DeletedAt => query.SortDescending ? dbQuery.OrderByDescending(p => p.DeletedAtUtc) : dbQuery.OrderBy(p => p.DeletedAtUtc),
             _ => filterDeleted
-                ? dbQuery.OrderByDescending(p => p.DeletedAtUtc)
-                : dbQuery.OrderByDescending(p => p.CreatedAtUtc)
+                ? dbQuery.OrderByDescending(p => p.DeletedAtUtc).ThenByDescending(p => p.CreatedAtUtc).ThenByDescending(p => p.UpdatedAtUtc)
+                : dbQuery.OrderByDescending(p => p.CreatedAtUtc).ThenByDescending(p => p.UpdatedAtUtc)
         };
 
         // Secondary fallback sorting
         if (filterDeleted)
         {
-            if (query.SortBy != SortByConstants.DeletedAt)
+            if (query.SortBy != SortByConstants.DeletedAt && query.SortBy != SortByConstants.Status)
             {
                 orderedQuery = orderedQuery.ThenByDescending(p => p.DeletedAtUtc);
             }
         }
         else
         {
-            if (query.SortBy != SortByConstants.UploadedAt && query.SortBy != SortByConstants.CreatedAt)
+            if (query.SortBy != SortByConstants.UploadedAt && query.SortBy != SortByConstants.CreatedAt && query.SortBy != SortByConstants.Status)
             {
                 orderedQuery = orderedQuery.ThenByDescending(p => p.CreatedAtUtc);
             }

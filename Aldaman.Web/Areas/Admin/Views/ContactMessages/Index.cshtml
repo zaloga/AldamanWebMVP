@@ -42,9 +42,9 @@
         <table class="table table-light table-hover align-middle mb-0">
             <thead>
                 <tr>
-                    <th sort-by="@(Model.IsDeleted ? SortByConstants.DeletedAt : SortByConstants.CreatedAt)" default-descending="true" class="ps-4 py-3 text-uppercase small fw-bold text-muted" style="width: 25%">@Localizer[UIResources.Sender]</th>
+                    <th sort-by="@SortByConstants.Sender" default-descending="false" class="ps-4 py-3 text-uppercase small fw-bold text-muted" style="width: 25%">@Localizer[UIResources.Sender]</th>
                     <th class="py-3 text-uppercase small fw-bold text-muted">@Localizer[UIResources.Subject] / @Localizer[UIResources.Message]</th>
-                    <th sort-by="@SortByConstants.State" default-descending="false" class="py-3 text-uppercase small fw-bold text-muted">@Localizer[UIResources.Status]</th>
+                    <th sort-by="@SortByConstants.Status" default-descending="true" class="py-3 text-uppercase small fw-bold text-muted">@Localizer[UIResources.Status]</th>
                     <th class="py-3 text-uppercase small fw-bold text-muted text-end pe-4">@Localizer[UIResources.Actions]</th>
                 </tr>
             </thead>
@@ -99,6 +99,13 @@
                                     @Localizer[UIResources.Created]:
                                     @item.CreatedAtUtc.ToLocalTime().ToString(FormatConstants.DateTimeDot)
                                 </div>
+                                @if (item.State == ContactMessageState.Failed && item.SentAtUtc.HasValue)
+                                {
+                                    <div class="text-danger mt-1">
+                                        @Localizer[UIResources.Failed]:
+                                        @item.SentAtUtc.Value.ToLocalTime().ToString(FormatConstants.DateTimeDot)
+                                    </div>
+                                }
                             </div>
                         </td>
                         <td class="py-3 text-end pe-4">

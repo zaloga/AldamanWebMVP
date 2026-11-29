@@ -37,7 +37,7 @@ public class MediaController : BaseAdminController
     {
         if (!Request.Query.ContainsKey(SortByConstants.SortBy))
         {
-            query.SortBy = deleted ? SortByConstants.DeletedAt : SortByConstants.UploadedAt;
+            query.SortBy = SortByConstants.Status;
             query.SortDescending = true;
         }
 

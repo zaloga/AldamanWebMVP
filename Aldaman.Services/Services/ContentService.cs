@@ -88,6 +88,13 @@ public sealed class ContentService : IContentService
         // Sorting
         IOrderedQueryable<ContentEntity> orderedQuery = query.SortBy switch
         {
+            SortByConstants.Status => filterDeleted
+                ? (query.SortDescending
+                    ? dbQuery.OrderByDescending(p => p.DeletedAtUtc).ThenByDescending(p => p.CreatedAtUtc).ThenByDescending(p => p.UpdatedAtUtc)
+                    : dbQuery.OrderBy(p => p.DeletedAtUtc).ThenBy(p => p.CreatedAtUtc).ThenBy(p => p.UpdatedAtUtc))
+                : (query.SortDescending
+                    ? dbQuery.OrderByDescending(p => p.PublishedAtUtc).ThenByDescending(p => p.CreatedAtUtc).ThenByDescending(p => p.UpdatedAtUtc)
+                    : dbQuery.OrderBy(p => p.PublishedAtUtc).ThenBy(p => p.CreatedAtUtc).ThenBy(p => p.UpdatedAtUtc)),
             SortByConstants.Title => query.SortDescending
                 ? dbQuery.OrderByDescending(p => p.Translations.Where(t => culture == null || t.CultureCode == culture).Select(t => t.Title).FirstOrDefault())
                 : dbQuery.OrderBy(p => p.Translations.Where(t => culture == null || t.CultureCode == culture).Select(t => t.Title).FirstOrDefault()),
@@ -107,18 +114,20 @@ public sealed class ContentService : IContentService
                 ? dbQuery.OrderByDescending(p => p.DeletedAtUtc)
                 : dbQuery.OrderBy(p => p.DeletedAtUtc),
             _ => filterDeleted
-                ? dbQuery.OrderByDescending(p => p.DeletedAtUtc)
-                : (query.SortDescending ? dbQuery.OrderByDescending(p => p.Order) : dbQuery.OrderBy(p => p.Order))
+                ? dbQuery.OrderByDescending(p => p.DeletedAtUtc).ThenByDescending(p => p.CreatedAtUtc).ThenByDescending(p => p.UpdatedAtUtc)
+                : (query.SortDescending
+                    ? dbQuery.OrderByDescending(p => p.PublishedAtUtc).ThenByDescending(p => p.CreatedAtUtc).ThenByDescending(p => p.UpdatedAtUtc)
+                    : dbQuery.OrderBy(p => p.PublishedAtUtc).ThenBy(p => p.CreatedAtUtc).ThenBy(p => p.UpdatedAtUtc))
         };
 
         // Secondary sort: GroupOrder asc (if not already primary)
-        if (query.SortBy != SortByConstants.GroupOrder)
+        if (query.SortBy != SortByConstants.GroupOrder && query.SortBy != SortByConstants.Status)
         {
             orderedQuery = orderedQuery.ThenBy(p => p.ContentGroups.Select(cg => (int?)cg.ContentGroup.GroupOrder).FirstOrDefault() ?? int.MaxValue);
         }
 
         // Tertiary sort: PageOrder (Order) asc (if not already primary)
-        if (query.SortBy != SortByConstants.PageOrder && query.SortBy != nameof(ContentEntity.Order))
+        if (query.SortBy != SortByConstants.PageOrder && query.SortBy != nameof(ContentEntity.Order) && query.SortBy != SortByConstants.Status)
         {
             orderedQuery = orderedQuery.ThenBy(p => p.Order);
         }
@@ -126,19 +135,19 @@ public sealed class ContentService : IContentService
         // Date fallback desc
         if (filterDeleted)
         {
-            if (query.SortBy != SortByConstants.DeletedAt)
+            if (query.SortBy != SortByConstants.DeletedAt && query.SortBy != SortByConstants.Status)
             {
                 orderedQuery = orderedQuery.ThenByDescending(p => p.DeletedAtUtc);
             }
         }
         else
         {
-            if (query.SortBy != SortByConstants.PublishedAt)
+            if (query.SortBy != SortByConstants.PublishedAt && query.SortBy != SortByConstants.Status)
             {
                 orderedQuery = orderedQuery.ThenByDescending(p => p.PublishedAtUtc);
             }
 
-            if (query.SortBy != SortByConstants.CreatedAt)
+            if (query.SortBy != SortByConstants.CreatedAt && query.SortBy != SortByConstants.Status)
             {
                 orderedQuery = orderedQuery.ThenByDescending(p => p.CreatedAtUtc);
             }

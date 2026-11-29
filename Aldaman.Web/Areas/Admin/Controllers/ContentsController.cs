@@ -28,8 +28,8 @@ public class ContentsController : BaseAdminController
     {
         if (!Request.Query.ContainsKey(SortByConstants.SortBy))
         {
-            query.SortBy = deleted ? SortByConstants.CreatedAt : SortByConstants.PageOrder;
-            query.SortDescending = deleted;
+            query.SortBy = SortByConstants.Status;
+            query.SortDescending = true;
         }
 
         string culture = System.Globalization.CultureInfo.CurrentUICulture.Name;

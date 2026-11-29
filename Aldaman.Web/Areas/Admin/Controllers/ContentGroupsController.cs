@@ -23,8 +23,8 @@ public class ContentGroupsController : BaseAdminController
     {
         if (!Request.Query.ContainsKey(SortByConstants.SortBy))
         {
-            query.SortBy = SortByConstants.GroupOrder;
-            query.SortDescending = false;
+            query.SortBy = SortByConstants.Status;
+            query.SortDescending = true;
         }
 
         string culture = System.Globalization.CultureInfo.CurrentUICulture.Name;

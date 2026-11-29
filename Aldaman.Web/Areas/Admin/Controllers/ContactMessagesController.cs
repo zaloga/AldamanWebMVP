@@ -22,7 +22,7 @@ public class ContactMessagesController : BaseAdminController
     {
         if (!Request.Query.ContainsKey(SortByConstants.SortBy))
         {
-            query.SortBy = deleted ? SortByConstants.DeletedAt : SortByConstants.CreatedAt;
+            query.SortBy = SortByConstants.Status;
             query.SortDescending = true;
         }
 
