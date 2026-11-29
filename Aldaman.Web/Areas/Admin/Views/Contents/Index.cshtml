@@ -6,23 +6,34 @@
     ViewData.SetPageTitle(Model.IsDeleted ? Localizer[UIResources.DeletedContents] : Localizer[UIResources.Contents]);
 }
 
-@await Html.PartialAsync("_AdminNavTabs", new AdminNavTabsViewModel
-{
-    IsDeleted = Model.IsDeleted,
-    ActiveTitle = Localizer[UIResources.Contents].Value,
-    DeletedTitle = Localizer[UIResources.DeletedContents].Value,
-    ActiveIcon = "bi-files"
-})
+@section PageActions {
+    @if (!Model.IsDeleted)
+    {
+        <a asp-action="Create" class="btn btn-success d-inline-flex align-items-center gap-1 shadow-sm">
+            <i class="bi bi-plus-lg"></i>
+            <span>@Localizer[UIResources.Create]</span>
+        </a>
+    }
+}
 
 <div class="mb-4 p-3 bg-light border shadow rounded-4">
-    <form method="get" class="row g-3">
+    <form method="get" class="row g-2 align-items-center">
         @if (Model.IsDeleted)
         {
             <input type="hidden" name="deleted" value="true" />
         }
         <input type="hidden" name="@SortByConstants.SortBy" value="@Model.SortBy" />
         <input type="hidden" name="@SortByConstants.SortDescending" value="@Model.SortDescending.ToString().ToLowerInvariant()" />
-        <div class="col-md-9 col-lg-10">
+        <div class="col-12 col-xl-auto col-lg-auto">
+            @await Html.PartialAsync("_AdminNavTabs", new AdminNavTabsViewModel
+            {
+                IsDeleted = Model.IsDeleted,
+                ActiveTitle = Localizer[UIResources.Contents].Value,
+                DeletedTitle = Localizer[UIResources.DeletedContents].Value,
+                ActiveIcon = "bi-files"
+            })
+        </div>
+        <div class="col-12 col-md col-lg">
             <div class="input-group">
                 <span class="input-group-text border-end-0">
                     <i class="bi bi-search" style="font-size: 18px;"></i>
@@ -30,22 +41,12 @@
                 <input type="text" name="SearchTerm" class="form-control border-start-0" placeholder="@Localizer[UIResources.Search]..." value="@Context.Request.Query["SearchTerm"]">
             </div>
         </div>
-        <div class="col-md-3 col-lg-2 d-flex gap-2">
-            <button type="submit" class="btn btn-outline-primary flex-grow-1">@Localizer[UIResources.Filter]</button>
-            <button type="button" data-action="clear-filter" data-default-sort-by="@(Model.IsDeleted ? SortByConstants.CreatedAt : SortByConstants.PageOrder)" data-default-sort-desc="@(Model.IsDeleted ? "true" : "false")" class="btn btn-outline-secondary flex-grow-1">@Localizer[UIResources.Clear]</button>
+        <div class="col-12 col-md-auto col-lg-auto d-flex gap-2">
+            <button type="submit" class="btn btn-outline-primary flex-grow-1 flex-md-grow-0">@Localizer[UIResources.Filter]</button>
+            <button type="button" data-action="clear-filter" data-default-sort-by="@(Model.IsDeleted ? SortByConstants.CreatedAt : SortByConstants.PageOrder)" data-default-sort-desc="@(Model.IsDeleted ? "true" : "false")" class="btn btn-outline-secondary flex-grow-1 flex-md-grow-0">@Localizer[UIResources.Clear]</button>
         </div>
     </form>
 </div>
-
-@if (!Model.IsDeleted)
-{
-    <div class="d-flex justify-content-center align-items-center mb-4">
-        <a asp-action="Create" class="btn btn-success btn-lg px-4">
-            <i class="bi bi-plus-lg me-1"></i>
-            @Localizer[UIResources.Create]
-        </a>
-    </div>
-}
 
 <div class="bg-light border shadow rounded-4 overflow-hidden mb-4">
     <div class="table-responsive">
