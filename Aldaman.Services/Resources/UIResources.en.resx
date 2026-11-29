@@ -274,6 +274,12 @@
   <data name="DeletePermanently" xml:space="preserve">
     <value>Delete permanently</value>
   </data>
+  <data name="Created" xml:space="preserve">
+    <value>Created</value>
+  </data>
+  <data name="Modified" xml:space="preserve">
+    <value>Modified</value>
+  </data>
   <data name="NoItemsFound" xml:space="preserve">
     <value>No items found.</value>
   </data>
@@ -425,7 +431,7 @@
     <value>Sort by Publish Date</value>
   </data>
   <data name="PublishedOnDate" xml:space="preserve">
-    <value>Published {0}</value>
+    <value>Published: {0}</value>
   </data>
   <data name="Settings" xml:space="preserve">
     <value>Settings</value>
@@ -497,7 +503,7 @@
     <value>Last part of URL</value>
   </data>
   <data name="DeletedOnDate" xml:space="preserve">
-    <value>Deleted {0}</value>
+    <value>Deleted: {0}</value>
   </data>
   <data name="DeletionDate" xml:space="preserve">
     <value>Date of deletion</value>

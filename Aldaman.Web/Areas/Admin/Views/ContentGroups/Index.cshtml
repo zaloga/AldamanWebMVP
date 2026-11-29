@@ -117,7 +117,7 @@
                                 if (item.DeletedAtUtc.HasValue)
                                 {
                                     <span class="text-danger small fw-medium">
-                                        @string.Format(Localizer[UIResources.DeletedOnDate].Value, item.DeletedAtUtc.Value.ToLocalTime().ToString(FormatConstants.DateDot))
+                                        @string.Format(Localizer[UIResources.DeletedOnDate].Value, item.DeletedAtUtc.Value.ToLocalTime().ToString(FormatConstants.DateTimeDot))
                                     </span>
                                 }
                                 else
@@ -127,13 +127,13 @@
                             }
                             <div class="text-muted small @(Model.IsDeleted ? "mt-2" : "")">
                                 <div>
-                                    <i class="bi bi-asterisk"></i>
+                                    @Localizer[UIResources.Created]:
                                     @item.CreatedAtUtc.ToLocalTime().ToString(FormatConstants.DateTimeDot)
                                 </div>
                                 @if (item.UpdatedAtUtc.HasValue)
                                 {
-                                    <div class="text-secondary text-opacity-75 mt-2">
-                                        <i class="bi bi-pencil"></i>
+                                    <div class="text-secondary text-opacity-75 mt-1">
+                                        @Localizer[UIResources.Modified]:
                                         @item.UpdatedAtUtc.Value.ToLocalTime().ToString(FormatConstants.DateTimeDot)
                                     </div>
                                 }

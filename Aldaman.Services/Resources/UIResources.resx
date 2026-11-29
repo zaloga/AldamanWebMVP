@@ -274,6 +274,12 @@
   <data name="DeletePermanently" xml:space="preserve">
     <value>Trvale smazat</value>
   </data>
+  <data name="Created" xml:space="preserve">
+    <value>Vytvořeno</value>
+  </data>
+  <data name="Modified" xml:space="preserve">
+    <value>Upraveno</value>
+  </data>
   <data name="NoItemsFound" xml:space="preserve">
     <value>Nebyly nalezeny žádné položky.</value>
   </data>
@@ -425,7 +431,7 @@
     <value>Seřadit podle data publikace</value>
   </data>
   <data name="PublishedOnDate" xml:space="preserve">
-    <value>Publikováno {0}</value>
+    <value>Publikováno: {0}</value>
   </data>
   <data name="Settings" xml:space="preserve">
     <value>Nastavení</value>
@@ -497,7 +503,7 @@
     <value>Koncová část URL</value>
   </data>
   <data name="DeletedOnDate" xml:space="preserve">
-    <value>Smazáno {0}</value>
+    <value>Smazáno: {0}</value>
   </data>
   <data name="DeletionDate" xml:space="preserve">
     <value>Datum smazání</value>

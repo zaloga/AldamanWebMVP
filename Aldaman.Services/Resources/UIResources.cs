@@ -70,6 +70,8 @@ public sealed class UIResources
     public const string Actions = nameof(Actions);
     public const string Restore = nameof(Restore);
     public const string DeletePermanently = nameof(DeletePermanently);
+    public const string Created = nameof(Created);
+    public const string Modified = nameof(Modified);
 
     // Style Settings
     public const string StyleSettings = nameof(StyleSettings);

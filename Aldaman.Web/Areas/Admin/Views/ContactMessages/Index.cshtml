@@ -71,7 +71,7 @@
                                 if (item.DeletedAtUtc.HasValue)
                                 {
                                     <span class="text-danger small fw-medium">
-                                        @string.Format(Localizer[UIResources.DeletedOnDate].Value, item.DeletedAtUtc.Value.ToLocalTime().ToString(FormatConstants.DateDot))
+                                        @string.Format(Localizer[UIResources.DeletedOnDate].Value, item.DeletedAtUtc.Value.ToLocalTime().ToString(FormatConstants.DateTimeDot))
                                     </span>
                                 }
                                 else
@@ -96,7 +96,7 @@
                             }
                             <div class="text-muted small mt-2">
                                 <div>
-                                    <i class="bi bi-asterisk"></i>
+                                    @Localizer[UIResources.Created]:
                                     @item.CreatedAtUtc.ToLocalTime().ToString(FormatConstants.DateTimeDot)
                                 </div>
                             </div>
