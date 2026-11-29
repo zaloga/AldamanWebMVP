@@ -117,7 +117,6 @@ public sealed class UIResources
     public const string Information = nameof(Information);
     public const string PleaseCorrectErrors = nameof(PleaseCorrectErrors);
     public const string Details = nameof(Details);
-    public const string State = nameof(State);
     public const string NoItemsFound = nameof(NoItemsFound);
     public const string None = nameof(None);
     public const string Title = nameof(Title);
