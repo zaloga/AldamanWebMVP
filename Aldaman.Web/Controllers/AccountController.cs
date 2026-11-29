@@ -1,17 +1,21 @@
 using Aldaman.Services.Interfaces;
+using Aldaman.Services.Resources;
 using Aldaman.Web.Models.Account;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Localization;
 
 namespace Aldaman.Web.Controllers;
 
 public class AccountController : Controller
 {
     private IAccountService AccountService { get; }
+    private IStringLocalizer<UIResources> Localizer { get; }
 
-    public AccountController(IAccountService accountService)
+    public AccountController(IAccountService accountService, IStringLocalizer<UIResources> localizer)
     {
         AccountService = accountService;
+        Localizer = localizer;
     }
 
     [HttpGet]
@@ -45,11 +49,11 @@ public class AccountController : Controller
 
         if (result.IsLockedOut)
         {
-            ModelState.AddModelError(string.Empty, "Účet je zablokován. Zkuste to prosím později.");
+            ModelState.AddModelError(string.Empty, Localizer[UIResources.AccountLockedOut].Value);
             return View(request);
         }
 
-        ModelState.AddModelError(string.Empty, "Neplatné přihlašovací údaje.");
+        ModelState.AddModelError(string.Empty, Localizer[UIResources.InvalidLoginAttempt].Value);
         return View(request);
     }
 

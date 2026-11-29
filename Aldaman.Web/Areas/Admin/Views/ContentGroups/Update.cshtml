@@ -70,14 +70,14 @@
                             {
                                 <a asp-controller="Contents" asp-action="Create" asp-route-contentGroupId="@Model.Id" class="btn btn-primary d-flex align-items-center gap-1">
                                     <i class="bi bi-plus-circle"></i>
-                                    @Localizer[UIResources.CreateNewContent]
+                                    @Localizer[UIResources.CreateContent]
                                 </a>
                             }
                             else
                             {
                                 <button type="button" class="btn btn-primary d-flex align-items-center gap-1" disabled>
                                     <i class="bi bi-plus-circle"></i>
-                                    @Localizer[UIResources.CreateNewContent]
+                                    @Localizer[UIResources.CreateContent]
                                 </button>
                             }
                             <button type="button" class="btn btn-outline-primary d-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#addExistingContentModal">
@@ -139,6 +139,7 @@
                                             @if (value == PlaceToShowEnum.HomePage) { <text>@Localizer[UIResources.HomePage]</text> }
                                             else if (value == PlaceToShowEnum.TopNavigation) { <text>@Localizer[UIResources.TopNavigation]</text> }
                                             else if (value == PlaceToShowEnum.Footer) { <text>@Localizer[UIResources.Footer]</text> }
+                                            else if (value == PlaceToShowEnum.Sidebar) { <text>@Localizer[UIResources.Sidebar]</text> }
                                             else { @value }
                                         </label>
                                     </div>

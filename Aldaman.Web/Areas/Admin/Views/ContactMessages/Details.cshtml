@@ -1,7 +1,7 @@
 @using Aldaman.Persistence.Enums
 @model Aldaman.Services.Dtos.ContactMessage.ContactMessageDto
 @{
-    ViewData.SetPageTitle(Localizer[UIResources.ContactMessageDetails]);
+    ViewData.SetPageTitle(Localizer[UIResources.MessageDetails]);
 }
 
 <div class="container-fluid">
@@ -66,7 +66,7 @@
                         <dd class="col-sm-7 mb-3">
                             @if (string.IsNullOrWhiteSpace(Model.ClientIp))
                             {
-                                <span class="text-muted">@Localizer[UIResources.None]</span>
+                                <span class="text-muted">@Localizer[UIResources.NotSet]</span>
                             }
                             else
                             {

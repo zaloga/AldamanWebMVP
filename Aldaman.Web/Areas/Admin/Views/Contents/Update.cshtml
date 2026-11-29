@@ -3,7 +3,7 @@
 
 @{
     var isCreate = Model.Id == null || Model.Id == Guid.Empty;
-    ViewData.SetPageTitle(isCreate ? Localizer[UIResources.CreateContent] : Localizer[UIResources.UpdateContent]);
+    ViewData.SetPageTitle(isCreate ? Localizer[UIResources.CreateContent] : Localizer[UIResources.EditContent]);
 }
 
 @section Styles {

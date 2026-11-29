@@ -117,7 +117,7 @@
                 </div>
                 <div class="card-body">
                     <dl class="row mb-0">
-                        <dt class="col-sm-6 text-muted small text-uppercase fw-bold">@Localizer[UIResources.State]</dt>
+                        <dt class="col-sm-6 text-muted small text-uppercase fw-bold">@Localizer[UIResources.Status]</dt>
                         <dd class="col-sm-6">
                             @if (Model.IsDeleted)
                             {
@@ -150,9 +150,13 @@
                                 {
                                     <i class="bi bi-window-fullscreen flip-y" data-bs-toggle="tooltip" title="@Localizer[UIResources.Footer]"></i>
                                 }
+                                @if (Model.PlaceToShow.HasFlag(PlaceToShowEnum.Sidebar))
+                                {
+                                    <i class="bi bi-layout-sidebar-inset-reverse" data-bs-toggle="tooltip" title="@Localizer[UIResources.Sidebar]"></i>
+                                }
                                 @if (Model.PlaceToShow == PlaceToShowEnum.None)
                                 {
-                                    <span class="text-muted">@Localizer[UIResources.None]</span>
+                                    <span class="text-muted">@Localizer[UIResources.NotSet]</span>
                                 }
                             </div>
                         </dd>

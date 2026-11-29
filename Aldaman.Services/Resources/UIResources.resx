@@ -1,110 +1,51 @@
-<?xml version="1.0" encoding="utf-8"?>
-<root>
-  <!-- 
-    Microsoft ResX Schema 
-    
-    Version 2.0
-    
-    The primary goals of this format is to allow a simple XML format 
-    that is mostly human readable. The generation and parsing of the 
-    various data types are done through the TypeConverter classes 
-    associated with the data types.
-    
-    Example:
-    
-    ... ado.net/XML headers & schema ...
-    <resheader name="resmimetype">text/microsoft-resx</resheader>
-    <resheader name="version">2.0</resheader>
-    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
-    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
-    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
-    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
-    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
-        <value>[base64 mime encoded serialized .NET Framework object]</value>
-    </data>
-    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
-        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
-        <comment>This is a comment</comment>
-    </data>
-                
-    There are any number of "resheader" rows that contain simple 
-    name/value pairs.
-    
-    Each data row contains a name, and value. The row also contains a 
-    type or mimetype. Type corresponds to a .NET class that support 
-    text/value conversion through the TypeConverter architecture. 
-    Classes that don't support this are serialized and stored with the 
-    mimetype set.
-    
-    The mimetype is used for serialized objects, and tells the 
-    ResXResourceReader how to depersist the object. This is currently not 
-    extensible. For a given mimetype the value must be set accordingly:
-    
-    Note - application/x-microsoft.net.object.binary.base64 is the format 
-    that the ResXResourceWriter will generate, however the reader can 
-    read any of the formats listed below.
-    
-    mimetype: application/x-microsoft.net.object.binary.base64
-    value   : The object must be serialized with 
-            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
-            : and then encoded with base64 encoding.
-    
-    mimetype: application/x-microsoft.net.object.soap.base64
-    value   : The object must be serialized with 
-            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
-            : and then encoded with base64 encoding.
-
-    mimetype: application/x-microsoft.net.object.bytearray.base64
-    value   : The object must be serialized into a byte array 
-            : using a System.ComponentModel.TypeConverter
-            : and then encoded with base64 encoding.
-    -->
-  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
-    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
-    <xsd:element name="root" msdata:IsDataSet="true">
-      <xsd:complexType>
-        <xsd:choice maxOccurs="unbounded">
-          <xsd:element name="metadata">
-            <xsd:complexType>
-              <xsd:sequence>
-                <xsd:element name="value" type="xsd:string" minOccurs="0" />
-              </xsd:sequence>
-              <xsd:attribute name="name" use="required" type="xsd:string" />
-              <xsd:attribute name="type" type="xsd:string" />
-              <xsd:attribute name="mimetype" type="xsd:string" />
-              <xsd:attribute ref="xml:space" />
-            </xsd:complexType>
-          </xsd:element>
-          <xsd:element name="assembly">
-            <xsd:complexType>
-              <xsd:attribute name="alias" type="xsd:string" />
-              <xsd:attribute name="name" type="xsd:string" />
-            </xsd:complexType>
-          </xsd:element>
-          <xsd:element name="data">
-            <xsd:complexType>
-              <xsd:sequence>
-                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
-                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
-              </xsd:sequence>
-              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
-              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
-              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
-              <xsd:attribute ref="xml:space" />
-            </xsd:complexType>
-          </xsd:element>
-          <xsd:element name="resheader">
-            <xsd:complexType>
-              <xsd:sequence>
-                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
-              </xsd:sequence>
-              <xsd:attribute name="name" type="xsd:string" use="required" />
-            </xsd:complexType>
-          </xsd:element>
-        </xsd:choice>
-      </xsd:complexType>
-    </xsd:element>
-  </xsd:schema>
+<?xml version='1.0' encoding='utf-8'?>
+<root xmlns:ns1="urn:schemas-microsoft-com:xml-msdata" xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <xs:schema id="root">
+    <xs:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xs:element name="root" ns1:IsDataSet="true">
+      <xs:complexType>
+        <xs:choice maxOccurs="unbounded">
+          <xs:element name="metadata">
+            <xs:complexType>
+              <xs:sequence>
+                <xs:element name="value" type="xsd:string" minOccurs="0" />
+              </xs:sequence>
+              <xs:attribute name="name" use="required" type="xsd:string" />
+              <xs:attribute name="type" type="xsd:string" />
+              <xs:attribute name="mimetype" type="xsd:string" />
+              <xs:attribute ref="xml:space" />
+            </xs:complexType>
+          </xs:element>
+          <xs:element name="assembly">
+            <xs:complexType>
+              <xs:attribute name="alias" type="xsd:string" />
+              <xs:attribute name="name" type="xsd:string" />
+            </xs:complexType>
+          </xs:element>
+          <xs:element name="data">
+            <xs:complexType>
+              <xs:sequence>
+                <xs:element name="value" type="xsd:string" minOccurs="0" ns1:Ordinal="1" />
+                <xs:element name="comment" type="xsd:string" minOccurs="0" ns1:Ordinal="2" />
+              </xs:sequence>
+              <xs:attribute name="name" type="xsd:string" use="required" ns1:Ordinal="1" />
+              <xs:attribute name="type" type="xsd:string" ns1:Ordinal="3" />
+              <xs:attribute name="mimetype" type="xsd:string" ns1:Ordinal="4" />
+              <xs:attribute ref="xml:space" />
+            </xs:complexType>
+          </xs:element>
+          <xs:element name="resheader">
+            <xs:complexType>
+              <xs:sequence>
+                <xs:element name="value" type="xsd:string" minOccurs="0" ns1:Ordinal="1" />
+              </xs:sequence>
+              <xs:attribute name="name" type="xsd:string" use="required" />
+            </xs:complexType>
+          </xs:element>
+        </xs:choice>
+      </xs:complexType>
+    </xs:element>
+  </xs:schema>
   <resheader name="resmimetype">
     <value>text/microsoft-resx</value>
   </resheader>
@@ -121,7 +62,7 @@
     <value>Administrace</value>
   </data>
   <data name="Home" xml:space="preserve">
-    <value>Domovská stránka</value>
+    <value>Hlavní stránka</value>
   </data>
   <data name="Sidebar" xml:space="preserve">
     <value>Postranní panel</value>
@@ -211,7 +152,7 @@
     <value>Zpět na seznam</value>
   </data>
   <data name="AllArticles" xml:space="preserve">
-    <value>Výpis všech článků</value>
+    <value>Výpis veškerého obsahu</value>
   </data>
   <data name="Create" xml:space="preserve">
     <value>Vytvořit</value>
@@ -238,7 +179,7 @@
     <value>Akce</value>
   </data>
   <data name="Status" xml:space="preserve">
-    <value>Stav</value>
+    <value>Status</value>
   </data>
   <data name="Date" xml:space="preserve">
     <value>Datum</value>
@@ -294,9 +235,6 @@
   <data name="Order" xml:space="preserve">
     <value>Pořadí</value>
   </data>
-  <data name="ContactMessageDetails" xml:space="preserve">
-    <value>Detail zprávy</value>
-  </data>
   <data name="Sender" xml:space="preserve">
     <value>Odesílatel</value>
   </data>
@@ -313,7 +251,7 @@
     <value>Vyřízeno</value>
   </data>
   <data name="UploadMedia" xml:space="preserve">
-    <value>Nahrát soubor</value>
+    <value>Nahrát média</value>
   </data>
   <data name="EditMedia" xml:space="preserve">
     <value>Upravit metadata</value>
@@ -400,7 +338,7 @@
     <value>Soubory do 1MB (obrázky, videa, dokumenty)</value>
   </data>
   <data name="AssetPreview" xml:space="preserve">
-    <value>Náhled souboru</value>
+    <value>Náhled média</value>
   </data>
   <data name="AltTextInfo" xml:space="preserve">
     <value>Alt text pro přístupnost...</value>
@@ -448,7 +386,7 @@
     <value>Seřadit podle data</value>
   </data>
   <data name="SortByStatus" xml:space="preserve">
-    <value>Seřadit podle stavu</value>
+    <value>Seřadit podle statusu</value>
   </data>
   <data name="Descending" xml:space="preserve">
     <value>Sestupně</value>
@@ -478,7 +416,7 @@
     <value>Seřadit podle velikosti</value>
   </data>
   <data name="DeletedAssets" xml:space="preserve">
-    <value>Smazané soubory</value>
+    <value>Smazaná média</value>
   </data>
   <data name="SortByTitle" xml:space="preserve">
     <value>Seřadit podle titulku</value>
@@ -502,7 +440,7 @@
     <value>Obsah</value>
   </data>
   <data name="HomePage" xml:space="preserve">
-    <value>Domovská stránka</value>
+    <value>Hlavní stránka</value>
   </data>
   <data name="TopNavigation" xml:space="preserve">
     <value>Hlavní navigace</value>
@@ -735,9 +673,6 @@
   <data name="RteRows" xml:space="preserve">
     <value>Řádky</value>
   </data>
-  <data name="RteColumns" xml:space="preserve">
-    <value>Sloupce</value>
-  </data>
   <data name="RteInsert" xml:space="preserve">
     <value>Vložit</value>
   </data>
@@ -767,24 +702,6 @@
   </data>
   <data name="RteAlignInline" xml:space="preserve">
     <value>V řádku</value>
-  </data>
-  <data name="RteImageWidth" xml:space="preserve">
-    <value>Šířka</value>
-  </data>
-  <data name="RteImageHeight" xml:space="preserve">
-    <value>Výška</value>
-  </data>
-  <data name="RteImageAltText" xml:space="preserve">
-    <value>Alternativní text (Alt)</value>
-  </data>
-  <data name="RteImageTitle" xml:space="preserve">
-    <value>Titulek obrázku (Title)</value>
-  </data>
-  <data name="RteResetSize" xml:space="preserve">
-    <value>Původní velikost</value>
-  </data>
-  <data name="RteMaintainAspectRatio" xml:space="preserve">
-    <value>Zachovat poměr stran</value>
   </data>
   <data name="ShowMore" xml:space="preserve">
     <value>Zobrazit více</value>
@@ -871,7 +788,7 @@
     <value>MCP API pro AI Agenty</value>
   </data>
   <data name="McpApiDescription" xml:space="preserve">
-    <value>Integrujte Aldaman přímo do vašich LLM pracovních postupů. Implementace Model Context Protocol umožňuje AI agentům procházet obsah, vyhledávat články a pracovat se zdroji webu s rodnou znalostí kontextu.</value>
+    <value>Integrujte Aldaman přímo do vašich LLM pracovních postupů. Implementace Model Context Protocol umožňuje AI agentům procházet obsah, vyhledávat obsah a pracovat se zdroji webu s rodnou znalostí kontextu.</value>
   </data>
   <data name="EstablishSseConnection" xml:space="preserve">
     <value>Navázat SSE připojení</value>
@@ -955,7 +872,7 @@
     <value>Upravit fotogalerii</value>
   </data>
   <data name="Columns" xml:space="preserve">
-    <value>Počet sloupců</value>
+    <value>Sloupce</value>
   </data>
   <data name="ColumnsAuto" xml:space="preserve">
     <value>Automaticky (responzivní)</value>
@@ -1043,9 +960,6 @@
   </data>
   <data name="AddItem" xml:space="preserve">
     <value>Přidat položku</value>
-  </data>
-  <data name="CreateNewContent" xml:space="preserve">
-    <value>Vytvořit nový obsah</value>
   </data>
   <data name="AddExistingContent" xml:space="preserve">
     <value>Přidat existující obsah</value>
@@ -1139,5 +1053,17 @@
   </data>
   <data name="StorageCloudflareR2" xml:space="preserve">
     <value>Cloudflare R2</value>
+  </data>
+  <data name="AccountLockedOut" xml:space="preserve">
+    <value>Účet je zablokován. Zkuste to prosím později.</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Popis</value>
+  </data>
+  <data name="ImageTitle" xml:space="preserve">
+    <value>Titulek obrázku</value>
+  </data>
+  <data name="InvalidLoginAttempt" xml:space="preserve">
+    <value>Neplatné přihlašovací údaje.</value>
   </data>
 </root>

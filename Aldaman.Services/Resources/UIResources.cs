@@ -23,6 +23,8 @@ public sealed class UIResources
     public const string Password = nameof(Password);
     public const string RememberMe = nameof(RememberMe);
     public const string SignInButton = nameof(SignInButton);
+    public const string AccountLockedOut = nameof(AccountLockedOut);
+    public const string InvalidLoginAttempt = nameof(InvalidLoginAttempt);
 
     // Blog
     public const string AllArticles = nameof(AllArticles);
@@ -200,7 +202,6 @@ public sealed class UIResources
     public const string MarkHandled = nameof(MarkHandled);
     public const string ConfirmDeleteMessageText = nameof(ConfirmDeleteMessageText);
     public const string ConfirmDeletePermanentlyMessageText = nameof(ConfirmDeletePermanentlyMessageText);
-    public const string ContactMessageDetails = nameof(ContactMessageDetails);
     public const string MessageDetails = nameof(MessageDetails);
     public const string SenderContact = nameof(SenderContact);
     public const string Status = nameof(Status);
@@ -240,7 +241,6 @@ public sealed class UIResources
     public const string ContentGroupUpdatedSuccessfully = nameof(ContentGroupUpdatedSuccessfully);
     public const string ErrorUpdatingContentGroup = nameof(ErrorUpdatingContentGroup);
     public const string AddItem = nameof(AddItem);
-    public const string CreateNewContent = nameof(CreateNewContent);
     public const string AddExistingContent = nameof(AddExistingContent);
     public const string Add = nameof(Add);
     public const string SelectContentGroup = nameof(SelectContentGroup);
@@ -313,7 +313,6 @@ public sealed class UIResources
     public const string RteFormula = nameof(RteFormula);
     public const string RteTable = nameof(RteTable);
     public const string RteRows = nameof(RteRows);
-    public const string RteColumns = nameof(RteColumns);
     public const string RteInsert = nameof(RteInsert);
     public const string RteClean = nameof(RteClean);
     public const string RteFont = nameof(RteFont);
@@ -324,12 +323,7 @@ public sealed class UIResources
     public const string RteAlignCenter = nameof(RteAlignCenter);
     public const string RteAlignRight = nameof(RteAlignRight);
     public const string RteAlignInline = nameof(RteAlignInline);
-    public const string RteImageWidth = nameof(RteImageWidth);
-    public const string RteImageHeight = nameof(RteImageHeight);
-    public const string RteImageAltText = nameof(RteImageAltText);
-    public const string RteImageTitle = nameof(RteImageTitle);
-    public const string RteResetSize = nameof(RteResetSize);
-    public const string RteMaintainAspectRatio = nameof(RteMaintainAspectRatio);
+    public const string ImageTitle = nameof(ImageTitle);
     public const string RteGallery = nameof(RteGallery);
     public const string InsertGallery = nameof(InsertGallery);
     public const string EditGallery = nameof(EditGallery);
@@ -354,6 +348,7 @@ public sealed class UIResources
     public const string Endpoint = nameof(Endpoint);
     public const string QueryParameters = nameof(QueryParameters);
     public const string Parameter = nameof(Parameter);
+    public const string Description = nameof(Description);
     public const string Required = nameof(Required);
     public const string SearchTermDescription = nameof(SearchTermDescription);
     public const string TargetCultureDescription = nameof(TargetCultureDescription);
