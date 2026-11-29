@@ -57,17 +57,15 @@
                             </form>
                         </td>
                         <td class="py-3 text-end pe-4">
-                            <div class="d-inline-flex flex-column flex-xl-row gap-2">
-                                <a asp-action="UpdatePage" asp-route-id="@setting.Id" class="btn btn-outline-primary btn-sm d-inline-flex align-items-center justify-content-center gap-1 text-nowrap" title="@Localizer[UIResources.Edit]">
-                                    <i class="bi bi-pencil"></i>
-                                    @Localizer[UIResources.Edit]
-                                </a>
-                                @* commented out for now - TODO do as optionally visible by switch in appsettings.json
-                                    <button class="btn btn-outline-danger btn-sm d-inline align-items-center gap-1" data-action="delete" data-id="@setting.Id" data-title="@setting.Key" data-url="@Url.Action("Delete")" title="@Localizer[UIResources.Delete]">
-                                    <i class="bi bi-trash"></i>
-                                    @Localizer[UIResources.Delete]
-                                </button> *@
-                            </div>
+                            <a asp-action="UpdatePage" asp-route-id="@setting.Id" class="btn btn-outline-primary btn-sm d-inline-flex align-items-center justify-content-center gap-1 text-nowrap" title="@Localizer[UIResources.Edit]">
+                                <i class="bi bi-pencil"></i>
+                                @Localizer[UIResources.Edit]
+                            </a>
+                            @* commented out for now - TODO do as optionally visible by switch in appsettings.json
+                                <button class="btn btn-outline-danger btn-sm d-inline align-items-center gap-1" data-action="delete" data-id="@setting.Id" data-title="@setting.Key" data-url="@Url.Action("Delete")" title="@Localizer[UIResources.Delete]">
+                                <i class="bi bi-trash"></i>
+                                @Localizer[UIResources.Delete]
+                            </button> *@
                         </td>
                     </tr>
                 }
@@ -104,15 +102,24 @@
                             <td class="py-3">@item.Type</td>
                             <td class="py-3"><span class="text-muted">@item.Value</span></td>
                             <td class="py-3 text-end pe-4">
-                                <div class="d-inline-flex flex-column flex-xl-row gap-2">
+                                <div class="d-inline-flex align-items-center gap-1">
                                     <button class="btn btn-outline-success btn-sm d-inline-flex align-items-center justify-content-center gap-1 text-nowrap" data-action="restore" data-id="@item.Id" data-title="@item.Key" data-url="@Url.Action("Restore")">
                                         <i class="bi bi-arrow-counterclockwise"></i>
                                         @Localizer[UIResources.Restore]
                                     </button>
-                                    <button class="btn btn-outline-danger btn-sm d-inline-flex align-items-center justify-content-center gap-1 text-nowrap" data-action="hard-delete" data-id="@item.Id" data-title="@item.Key" data-url="@Url.Action("HardDelete")">
-                                        <i class="bi bi-trash"></i>
-                                        @Localizer[UIResources.DeletePermanently]
-                                    </button>
+                                    <div class="dropdown">
+                                        <button type="button" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center justify-content-center" data-bs-toggle="dropdown" aria-expanded="false" title="@Localizer[UIResources.Actions]">
+                                            <i class="bi bi-three-dots-vertical"></i>
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                                            <li>
+                                                <button type="button" class="dropdown-item text-danger d-flex align-items-center gap-2" data-action="hard-delete" data-id="@item.Id" data-title="@item.Key" data-url="@Url.Action("HardDelete")">
+                                                    <i class="bi bi-trash"></i>
+                                                    <span>@Localizer[UIResources.DeletePermanently]</span>
+                                                </button>
+                                            </li>
+                                        </ul>
+                                    </div>
                                 </div>
                             </td>
                         </tr>
