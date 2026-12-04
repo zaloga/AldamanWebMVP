@@ -11,6 +11,7 @@ using Aldaman.Services.Helpers;
 using Aldaman.Services.Interfaces;
 using Aldaman.Services.Resources;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
@@ -64,13 +65,9 @@ public sealed class ContentGroupService : IContentGroupService
         bool filterDeleted = false,
         CancellationToken ct = default)
     {
-        var dbQuery = filterDeleted
+        IQueryable<ContentGroupEntity> dbQuery = filterDeleted
             ? Context.ContentGroups.IgnoreQueryFilters().Where(p => p.IsDeleted)
-            : Context.ContentGroups;
-
-        dbQuery = dbQuery
-            .Include(p => p.Translations)
-            .AsQueryable();
+            : Context.ContentGroups.AsQueryable();
 
         // Filtering
         if (!string.IsNullOrWhiteSpace(query.SearchTerm))
@@ -137,28 +134,33 @@ public sealed class ContentGroupService : IContentGroupService
 
         dbQuery = orderedQuery;
 
-        var totalCount = await dbQuery.CountAsync(ct);
-        var items = await dbQuery
+        int totalCount = await dbQuery.CountAsync(ct);
+        List<ContentGroupListItemDto> items = await dbQuery
             .Skip((query.Page - 1) * query.PageSize)
             .Take(query.PageSize)
-            .Select(p => new ContentGroupListItemDto
+            .Select(p => new
             {
-                Id = p.Id,
-                Title = p.Translations.FirstOrDefault(t => culture == null || t.CultureCode == culture)!.Title
-                        ?? p.Translations.FirstOrDefault()!.Title
-                        ?? string.Empty,
-                Slug = p.Translations.FirstOrDefault(t => culture == null || t.CultureCode == culture)!.Slug
-                        ?? p.Translations.FirstOrDefault()!.Slug
-                        ?? string.Empty,
-                PlaceToShow = p.PlaceToShow,
-                GroupOrder = p.GroupOrder,
-                UpdatedAtUtc = p.UpdatedAtUtc == null
-                    ? p.Translations.Max(t => t.UpdatedAtUtc)
-                    : (p.Translations.Max(t => (DateTime?)t.UpdatedAtUtc) > p.UpdatedAtUtc
-                        ? p.Translations.Max(t => t.UpdatedAtUtc)
-                        : p.UpdatedAtUtc),
-                CreatedAtUtc = p.CreatedAtUtc,
-                DeletedAtUtc = p.DeletedAtUtc
+                Group = p,
+                Translation = p.Translations
+                    .OrderByDescending(t => culture == null || t.CultureCode == culture)
+                    .Select(t => new { t.Title, t.Slug })
+                    .FirstOrDefault(),
+                MaxTranslationUpdatedAtUtc = p.Translations.Max(t => (DateTime?)t.UpdatedAtUtc)
+            })
+            .Select(x => new ContentGroupListItemDto
+            {
+                Id = x.Group.Id,
+                Title = x.Translation != null ? x.Translation.Title : string.Empty,
+                Slug = x.Translation != null ? x.Translation.Slug : string.Empty,
+                PlaceToShow = x.Group.PlaceToShow,
+                GroupOrder = x.Group.GroupOrder,
+                UpdatedAtUtc = x.Group.UpdatedAtUtc == null
+                    ? x.MaxTranslationUpdatedAtUtc
+                    : (x.MaxTranslationUpdatedAtUtc > x.Group.UpdatedAtUtc
+                        ? x.MaxTranslationUpdatedAtUtc
+                        : x.Group.UpdatedAtUtc),
+                CreatedAtUtc = x.Group.CreatedAtUtc,
+                DeletedAtUtc = x.Group.DeletedAtUtc
             })
             .ToListAsync(ct);
 
@@ -178,11 +180,35 @@ public sealed class ContentGroupService : IContentGroupService
     {
         var group = await Context.ContentGroups
             .IgnoreQueryFilters()
-            .Include(p => p.Translations)
-            .Include(p => p.Contents.OrderBy(c => c.Order))
-                .ThenInclude(c => c.Content)
-                    .ThenInclude(c => c.Translations)
-            .FirstOrDefaultAsync(p => p.Id == id, ct);
+            .AsNoTracking()
+            .Where(p => p.Id == id)
+            .Select(p => new
+            {
+                p.Id,
+                p.PlaceToShow,
+                p.GroupOrder,
+                p.IsDeleted,
+                p.DeletedAtUtc,
+                Translations = p.Translations.Select(t => new
+                {
+                    t.CultureCode,
+                    t.Title,
+                    t.Slug
+                }).ToList(),
+                Contents = p.Contents
+                    .OrderBy(c => c.Order)
+                    .Select(c => new
+                    {
+                        c.ContentId,
+                        c.Order,
+                        Translation = c.Content.Translations
+                            .OrderByDescending(t => culture == null || t.CultureCode == culture)
+                            .Select(t => new { t.Title, t.Slug })
+                            .FirstOrDefault()
+                    })
+                    .ToList()
+            })
+            .FirstOrDefaultAsync(ct);
 
         if (group == null)
             return null;
@@ -207,15 +233,10 @@ public sealed class ContentGroupService : IContentGroupService
             SelectedItems = group.Contents.Select(c => new ContentGroupItemSelectionDto
             {
                 Id = c.ContentId,
-                Title = c.Content.Translations.FirstOrDefault(t => culture == null || t.CultureCode == culture)?.Title
-                        ?? c.Content.Translations.FirstOrDefault()?.Title
-                        ?? string.Empty,
-                Slug = c.Content.Translations.FirstOrDefault(t => culture == null || t.CultureCode == culture)?.Slug
-                        ?? c.Content.Translations.FirstOrDefault()?.Slug
-                        ?? string.Empty,
+                Title = c.Translation?.Title ?? string.Empty,
+                Slug = c.Translation?.Slug ?? string.Empty,
                 Order = c.Order
             })
-            .OrderBy(x => x.Order)
             .ToList()
         };
 
@@ -242,17 +263,20 @@ public sealed class ContentGroupService : IContentGroupService
     public async Task PopulateAvailableOptionsAsync(ContentGroupEditDto dto, string? culture = null, CancellationToken ct = default)
     {
         dto.AvailableContents = await Context.Contents
-            .Include(p => p.Translations)
             .OrderBy(p => p.Order)
-            .Select(p => new ContentGroupItemOptionDto
+            .Select(p => new
             {
-                Id = p.Id,
-                Title = p.Translations.FirstOrDefault(t => culture == null || t.CultureCode == culture)!.Title
-                        ?? p.Translations.FirstOrDefault()!.Title
-                        ?? string.Empty,
-                Slug = p.Translations.FirstOrDefault(t => culture == null || t.CultureCode == culture)!.Slug
-                        ?? p.Translations.FirstOrDefault()!.Slug
-                        ?? string.Empty
+                p.Id,
+                Translation = p.Translations
+                    .OrderByDescending(t => culture == null || t.CultureCode == culture)
+                    .Select(t => new { t.Title, t.Slug })
+                    .FirstOrDefault()
+            })
+            .Select(x => new ContentGroupItemOptionDto
+            {
+                Id = x.Id,
+                Title = x.Translation != null ? x.Translation.Title : string.Empty,
+                Slug = x.Translation != null ? x.Translation.Slug : string.Empty
             })
             .ToListAsync(ct);
     }
@@ -442,28 +466,35 @@ public sealed class ContentGroupService : IContentGroupService
 
     public async Task HardDeleteContentGroupAsync(Guid id, CancellationToken ct = default)
     {
-        var group = await Context.ContentGroups
+        bool exists = await Context.ContentGroups
             .IgnoreQueryFilters()
-            .Include(p => p.Translations)
-            .Include(p => p.Contents)
-            .FirstOrDefaultAsync(p => p.Id == id, ct);
+            .AnyAsync(p => p.Id == id, ct);
 
-        if (group != null)
+        if (!exists)
         {
-            if (group.Translations.Any())
-            {
-                Context.ContentGroupTranslations.RemoveRange(group.Translations);
-            }
-
-            if (group.Contents.Any())
-            {
-                Context.ContentGroupContents.RemoveRange(group.Contents);
-            }
-
-            Context.ContentGroups.Remove(group);
-            await Context.SaveChangesAsync(ct);
-            InvalidateCache();
+            return;
         }
+
+        await using IDbContextTransaction transaction = await Context.Database.BeginTransactionAsync(ct);
+
+        await Context.ContentGroupTranslations
+            .IgnoreQueryFilters()
+            .Where(t => t.ContentGroupId == id)
+            .ExecuteDeleteAsync(ct);
+
+        await Context.ContentGroupContents
+            .IgnoreQueryFilters()
+            .Where(c => c.ContentGroupId == id)
+            .ExecuteDeleteAsync(ct);
+
+        await Context.ContentGroups
+            .IgnoreQueryFilters()
+            .Where(p => p.Id == id)
+            .ExecuteDeleteAsync(ct);
+
+        await transaction.CommitAsync(ct);
+
+        InvalidateCache();
     }
 
     #region Public web part methods
@@ -475,81 +506,92 @@ public sealed class ContentGroupService : IContentGroupService
 
         if (!Cache.TryGetValue(cacheKey, out ContentGroupDetailDto? result))
         {
-            var query = isAdmin
+            IQueryable<ContentGroupEntity> query = isAdmin
                 ? Context.ContentGroups.IgnoreQueryFilters()
                 : Context.ContentGroups;
 
             var group = await query
-                .Include(p => p.Translations)
-                .Include(p => p.Contents)
-                    .ThenInclude(c => c.Content)
-                        .ThenInclude(c => c.Translations)
-                .Include(p => p.Contents)
-                    .ThenInclude(c => c.Content)
-                        .ThenInclude(c => c.CoverMediaAsset)
-                .FirstOrDefaultAsync(p => p.Translations.Any(t => t.Slug == slug && t.CultureCode == culture), ct);
+                .AsNoTracking()
+                .Where(p => p.Translations.Any(t => t.Slug == slug && t.CultureCode == culture))
+                .Select(p => new
+                {
+                    p.Id,
+                    p.PlaceToShow,
+                    p.GroupOrder,
+                    Translation = p.Translations
+                        .Where(t => t.CultureCode == culture)
+                        .Select(t => new { t.Title, t.Slug })
+                        .FirstOrDefault(),
+                    Items = p.Contents
+                        .Where(c => (isAdmin || (!c.Content.IsDeleted && c.Content.IsPublished)) && c.Content.Translations.Any())
+                        .OrderBy(c => c.Order)
+                        .Select(c => new
+                        {
+                            c.ContentId,
+                            c.Order,
+                            c.Content.ContentType,
+                            c.Content.PublishedAtUtc,
+                            c.Content.IsPublished,
+                            c.Content.PlaceToShow,
+                            ContentOrder = c.Content.Order,
+                            CoverImageRelativePath = c.Content.CoverMediaAsset != null ? c.Content.CoverMediaAsset.RelativePath : null,
+                            Translation = c.Content.Translations
+                                .OrderByDescending(t => t.CultureCode == culture)
+                                .Select(t => new
+                                {
+                                    t.Title,
+                                    t.DisplayTitle,
+                                    t.DisplayExpanded,
+                                    t.Slug,
+                                    t.Perex,
+                                    t.BodyHtml
+                                })
+                                .FirstOrDefault()
+                        })
+                        .ToList()
+                })
+                .FirstOrDefaultAsync(ct);
 
-            if (group == null)
+            if (group?.Translation == null)
             {
                 result = null;
             }
             else
             {
-                var translation = group.Translations.FirstOrDefault(t => t.CultureCode == culture);
-                if (translation == null)
-                {
-                    result = null;
-                }
-                else
-                {
-                    var items = new List<ContentGroupDetailItemDto>();
-
-                    var contentsQuery = isAdmin
-                        ? group.Contents.AsEnumerable()
-                        : group.Contents.Where(c => !c.Content.IsDeleted && c.Content.IsPublished);
-
-                    foreach (var c in contentsQuery)
+                List<ContentGroupDetailItemDto> items = group.Items
+                    .Where(c => c.Translation != null)
+                    .Select(c => new ContentGroupDetailItemDto
                     {
-                        var contentTranslation = c.Content.Translations.FirstOrDefault(t => t.CultureCode == culture)
-                                                 ?? c.Content.Translations.FirstOrDefault();
-                        if (contentTranslation != null)
+                        Id = c.ContentId,
+                        Order = c.Order,
+                        Content = new ContentDetailDto
                         {
-                            items.Add(new ContentGroupDetailItemDto
-                            {
-                                Id = c.ContentId,
-                                Order = c.Order,
-                                Content = new ContentDetailDto
-                                {
-                                    Id = c.Content.Id,
-                                    ContentType = c.Content.ContentType,
-                                    Title = contentTranslation.Title,
-                                    DisplayTitle = contentTranslation.DisplayTitle,
-                                    DisplayExpanded = contentTranslation.DisplayExpanded,
-                                    Slug = contentTranslation.Slug,
-                                    Perex = contentTranslation.Perex,
-                                    BodyHtml = contentTranslation.BodyHtml,
-                                    BodyDeltaJson = contentTranslation.BodyDeltaJson,
-                                    PlainText = contentTranslation.PlainText,
-                                    CoverImageRelativePath = c.Content.CoverMediaAsset?.RelativePath,
-                                    PublishedAtUtc = c.Content.PublishedAtUtc,
-                                    IsPublished = c.Content.IsPublished,
-                                    PlaceToShow = c.Content.PlaceToShow,
-                                    Order = c.Content.Order
-                                }
-                            });
+                            Id = c.ContentId,
+                            ContentType = c.ContentType,
+                            Title = c.Translation!.Title,
+                            DisplayTitle = c.Translation.DisplayTitle,
+                            DisplayExpanded = c.Translation.DisplayExpanded,
+                            Slug = c.Translation.Slug,
+                            Perex = c.Translation.Perex,
+                            BodyHtml = c.Translation.BodyHtml,
+                            CoverImageRelativePath = c.CoverImageRelativePath,
+                            PublishedAtUtc = c.PublishedAtUtc,
+                            IsPublished = c.IsPublished,
+                            PlaceToShow = c.PlaceToShow,
+                            Order = c.ContentOrder
                         }
-                    }
+                    })
+                    .ToList();
 
-                    result = new ContentGroupDetailDto
-                    {
-                        Id = group.Id,
-                        Title = translation.Title,
-                        Slug = translation.Slug,
-                        PlaceToShow = group.PlaceToShow,
-                        GroupOrder = group.GroupOrder,
-                        Items = items.OrderBy(x => x.Order).ToList()
-                    };
-                }
+                result = new ContentGroupDetailDto
+                {
+                    Id = group.Id,
+                    Title = group.Translation.Title,
+                    Slug = group.Translation.Slug,
+                    PlaceToShow = group.PlaceToShow,
+                    GroupOrder = group.GroupOrder,
+                    Items = items
+                };
             }
 
             Cache.Set(cacheKey, result, CacheOptions);
@@ -580,78 +622,92 @@ public sealed class ContentGroupService : IContentGroupService
 
         if (!Cache.TryGetValue(cacheKey, out ContentGroupDetailDto? result))
         {
-            var group = await Context.ContentGroups
-                .Include(p => p.Translations)
-                .Include(p => p.Contents)
-                    .ThenInclude(c => c.Content)
-                        .ThenInclude(c => c.Translations)
-                .Include(p => p.Contents)
-                    .ThenInclude(c => c.Content)
-                        .ThenInclude(c => c.CoverMediaAsset)
-                .FirstOrDefaultAsync(p => p.PlaceToShow.HasFlag(PlaceToShowEnum.HomePage), ct);
+            string defaultCulture = Localization.DefaultCulture;
 
-            if (group == null)
+            var group = await Context.ContentGroups
+                .AsNoTracking()
+                .Where(p => p.PlaceToShow.HasFlag(PlaceToShowEnum.HomePage))
+                .Select(p => new
+                {
+                    p.Id,
+                    p.PlaceToShow,
+                    p.GroupOrder,
+                    Translation = p.Translations
+                        .OrderByDescending(t => t.CultureCode == culture)
+                        .ThenByDescending(t => t.CultureCode == defaultCulture)
+                        .Select(t => new { t.Title, t.Slug })
+                        .FirstOrDefault(),
+                    Items = p.Contents
+                        .Where(c => !c.Content.IsDeleted && c.Content.IsPublished && c.Content.Translations.Any())
+                        .OrderBy(c => c.Order)
+                        .Select(c => new
+                        {
+                            c.ContentId,
+                            c.Order,
+                            c.Content.ContentType,
+                            c.Content.PublishedAtUtc,
+                            c.Content.IsPublished,
+                            c.Content.PlaceToShow,
+                            ContentOrder = c.Content.Order,
+                            CoverImageRelativePath = c.Content.CoverMediaAsset != null ? c.Content.CoverMediaAsset.RelativePath : null,
+                            Translation = c.Content.Translations
+                                .OrderByDescending(t => t.CultureCode == culture)
+                                .ThenByDescending(t => t.CultureCode == defaultCulture)
+                                .Select(t => new
+                                {
+                                    t.Title,
+                                    t.DisplayTitle,
+                                    t.DisplayExpanded,
+                                    t.Slug,
+                                    t.Perex,
+                                    t.BodyHtml
+                                })
+                                .FirstOrDefault()
+                        })
+                        .ToList()
+                })
+                .FirstOrDefaultAsync(ct);
+
+            if (group?.Translation == null)
             {
                 result = null;
             }
             else
             {
-                var translation = group.Translations.FirstOrDefault(t => t.CultureCode == culture)
-                                  ?? group.Translations.FirstOrDefault(t => t.CultureCode == Localization.DefaultCulture)
-                                  ?? group.Translations.FirstOrDefault();
-
-                if (translation == null)
-                {
-                    result = null;
-                }
-                else
-                {
-                    var items = new List<ContentGroupDetailItemDto>();
-
-                    foreach (var c in group.Contents.Where(c => !c.Content.IsDeleted && c.Content.IsPublished))
+                List<ContentGroupDetailItemDto> items = group.Items
+                    .Where(c => c.Translation != null)
+                    .Select(c => new ContentGroupDetailItemDto
                     {
-                        var contentTranslation = c.Content.Translations.FirstOrDefault(t => t.CultureCode == culture)
-                                                 ?? c.Content.Translations.FirstOrDefault(t => t.CultureCode == Localization.DefaultCulture)
-                                                 ?? c.Content.Translations.FirstOrDefault();
-
-                        if (contentTranslation != null)
+                        Id = c.ContentId,
+                        Order = c.Order,
+                        Content = new ContentDetailDto
                         {
-                            items.Add(new ContentGroupDetailItemDto
-                            {
-                                Id = c.ContentId,
-                                Order = c.Order,
-                                Content = new ContentDetailDto
-                                {
-                                    Id = c.Content.Id,
-                                    ContentType = c.Content.ContentType,
-                                    Title = contentTranslation.Title,
-                                    DisplayTitle = contentTranslation.DisplayTitle,
-                                    DisplayExpanded = contentTranslation.DisplayExpanded,
-                                    Slug = contentTranslation.Slug,
-                                    Perex = contentTranslation.Perex,
-                                    BodyHtml = contentTranslation.BodyHtml,
-                                    BodyDeltaJson = contentTranslation.BodyDeltaJson,
-                                    PlainText = contentTranslation.PlainText,
-                                    CoverImageRelativePath = c.Content.CoverMediaAsset?.RelativePath,
-                                    PublishedAtUtc = c.Content.PublishedAtUtc,
-                                    IsPublished = c.Content.IsPublished,
-                                    PlaceToShow = c.Content.PlaceToShow,
-                                    Order = c.Content.Order
-                                }
-                            });
+                            Id = c.ContentId,
+                            ContentType = c.ContentType,
+                            Title = c.Translation!.Title,
+                            DisplayTitle = c.Translation.DisplayTitle,
+                            DisplayExpanded = c.Translation.DisplayExpanded,
+                            Slug = c.Translation.Slug,
+                            Perex = c.Translation.Perex,
+                            BodyHtml = c.Translation.BodyHtml,
+                            CoverImageRelativePath = c.CoverImageRelativePath,
+                            PublishedAtUtc = c.PublishedAtUtc,
+                            IsPublished = c.IsPublished,
+                            PlaceToShow = c.PlaceToShow,
+                            Order = c.ContentOrder
                         }
-                    }
+                    })
+                    .ToList();
 
-                    result = new ContentGroupDetailDto
-                    {
-                        Id = group.Id,
-                        Title = translation.Title,
-                        Slug = translation.Slug,
-                        PlaceToShow = group.PlaceToShow,
-                        GroupOrder = group.GroupOrder,
-                        Items = items.OrderBy(x => x.Order).ToList()
-                    };
-                }
+                result = new ContentGroupDetailDto
+                {
+                    Id = group.Id,
+                    Title = group.Translation.Title,
+                    Slug = group.Translation.Slug,
+                    PlaceToShow = group.PlaceToShow,
+                    GroupOrder = group.GroupOrder,
+                    Items = items
+                };
             }
 
             Cache.Set(cacheKey, result, CacheOptions);
@@ -666,22 +722,10 @@ public sealed class ContentGroupService : IContentGroupService
 
         if (!Cache.TryGetValue(cacheKey, out string? result))
         {
-            var groupId = await Context.ContentGroupTranslations
-                .Where(t => t.Slug == slug)
-                .Select(t => (Guid?)t.ContentGroupId)
+            result = await Context.ContentGroupTranslations
+                .Where(t => t.CultureCode == targetCulture && !t.ContentGroup.IsDeleted && t.ContentGroup.Translations.Any(s => s.Slug == slug))
+                .Select(t => t.Slug)
                 .FirstOrDefaultAsync(ct);
-
-            if (groupId == null)
-            {
-                result = null;
-            }
-            else
-            {
-                result = await Context.ContentGroupTranslations
-                    .Where(t => t.ContentGroupId == groupId.Value && t.CultureCode == targetCulture)
-                    .Select(t => t.Slug)
-                    .FirstOrDefaultAsync(ct);
-            }
 
             Cache.Set(cacheKey, result, CacheOptions);
         }
