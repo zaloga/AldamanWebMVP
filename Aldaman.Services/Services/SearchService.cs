@@ -102,7 +102,7 @@ public sealed class SearchService : ISearchService
     private IOrderedQueryable<ContentTranslationEntity> SearchContentInternal(string query, string cultureCode)
     {
         return Context.ContentTranslations
-            .Include(t => t.Content)
+            .AsNoTracking()
             .Where(t =>
                 t.CultureCode == cultureCode
                 && t.Content.IsPublished

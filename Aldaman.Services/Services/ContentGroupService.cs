@@ -66,8 +66,8 @@ public sealed class ContentGroupService : IContentGroupService
         CancellationToken ct = default)
     {
         IQueryable<ContentGroupEntity> dbQuery = filterDeleted
-            ? Context.ContentGroups.IgnoreQueryFilters().Where(p => p.IsDeleted)
-            : Context.ContentGroups.AsQueryable();
+            ? Context.ContentGroups.IgnoreQueryFilters().AsNoTracking().Where(p => p.IsDeleted)
+            : Context.ContentGroups.AsNoTracking();
 
         // Filtering
         if (!string.IsNullOrWhiteSpace(query.SearchTerm))
@@ -263,6 +263,7 @@ public sealed class ContentGroupService : IContentGroupService
     public async Task PopulateAvailableOptionsAsync(ContentGroupEditDto dto, string? culture = null, CancellationToken ct = default)
     {
         dto.AvailableContents = await Context.Contents
+            .AsNoTracking()
             .OrderBy(p => p.Order)
             .Select(p => new
             {
@@ -345,6 +346,7 @@ public sealed class ContentGroupService : IContentGroupService
             .IgnoreQueryFilters()
             .Include(p => p.Translations)
             .Include(p => p.Contents)
+            .AsSplitQuery()
             .FirstOrDefaultAsync(p => p.Id == id, ct);
 
         if (group == null)
@@ -607,7 +609,9 @@ public sealed class ContentGroupService : IContentGroupService
         if (!Cache.TryGetValue(cacheKey, out Dictionary<string, string>? result) || result == null)
         {
             result = await Context.ContentGroupTranslations
+                .AsNoTracking()
                 .Where(t => t.ContentGroupId == id)
+                .Select(t => new { t.CultureCode, t.Slug })
                 .ToDictionaryAsync(t => t.CultureCode, t => t.Slug, ct);
 
             Cache.Set(cacheKey, result, CacheOptions);
@@ -723,6 +727,7 @@ public sealed class ContentGroupService : IContentGroupService
         if (!Cache.TryGetValue(cacheKey, out string? result))
         {
             result = await Context.ContentGroupTranslations
+                .AsNoTracking()
                 .Where(t => t.CultureCode == targetCulture && !t.ContentGroup.IsDeleted && t.ContentGroup.Translations.Any(s => s.Slug == slug))
                 .Select(t => t.Slug)
                 .FirstOrDefaultAsync(ct);

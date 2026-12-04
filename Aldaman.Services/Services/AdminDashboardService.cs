@@ -16,19 +16,26 @@ internal sealed class AdminDashboardService : IAdminDashboardService
 
     public async Task<AdminDashboardStatsDto> GetStatsAsync(CancellationToken ct = default)
     {
-        var totalContents = await _context.Contents.CountAsync(ct);
-        var totalContentGroups = await _context.ContentGroups.CountAsync(ct);
-        var totalMessages = await _context.ContactMessages.CountAsync(ct);
-        var totalMedia = await _context.MediaAssets.CountAsync(ct);
-        var totalMediaSize = await _context.MediaAssets.SumAsync(x => x.FileSize, ct);
+        int totalContents = await _context.Contents.AsNoTracking().CountAsync(ct);
+        int totalContentGroups = await _context.ContentGroups.AsNoTracking().CountAsync(ct);
+        int totalMessages = await _context.ContactMessages.AsNoTracking().CountAsync(ct);
+        var mediaStats = await _context.MediaAssets
+            .AsNoTracking()
+            .GroupBy(_ => 1)
+            .Select(g => new
+            {
+                Count = g.Count(),
+                TotalSize = g.Sum(x => x.FileSize)
+            })
+            .FirstOrDefaultAsync(ct);
 
         return new AdminDashboardStatsDto
         {
             TotalContentsCount = totalContents,
             TotalContentGroupsCount = totalContentGroups,
             ContactMessagesCount = totalMessages,
-            TotalMediaCount = totalMedia,
-            TotalMediaSizeInBytes = totalMediaSize
+            TotalMediaCount = mediaStats?.Count ?? 0,
+            TotalMediaSizeInBytes = mediaStats?.TotalSize ?? 0
         };
     }
 }

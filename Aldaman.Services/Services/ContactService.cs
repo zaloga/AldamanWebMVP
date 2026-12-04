@@ -31,8 +31,8 @@ public sealed class ContactService : IContactService
     public async Task<PagedResultDto<ContactMessageDto>> GetPagedMessagesAsync(PaginationQuery query, bool filterDeleted = false, CancellationToken ct = default)
     {
         var dbQuery = filterDeleted
-            ? Context.ContactMessages.IgnoreQueryFilters().Where(p => p.IsDeleted)
-            : Context.ContactMessages.AsQueryable();
+            ? Context.ContactMessages.IgnoreQueryFilters().AsNoTracking().Where(p => p.IsDeleted)
+            : Context.ContactMessages.AsNoTracking();
 
         // Filtering
         if (!string.IsNullOrWhiteSpace(query.SearchTerm))
@@ -207,6 +207,7 @@ public sealed class ContactService : IContactService
     {
         return await Context.ContactMessages
             .IgnoreQueryFilters()
+            .AsNoTracking()
             .Where(p => p.Id == id)
             .Select(p => new ContactMessageDto
             {
@@ -229,6 +230,7 @@ public sealed class ContactService : IContactService
     public async Task<IEnumerable<ContactMessageDto>> GetRecentMessagesAsync(int count = 5, CancellationToken ct = default)
     {
         return await Context.ContactMessages
+            .AsNoTracking()
             .OrderByDescending(p => p.CreatedAtUtc)
             .Take(count)
             .Select(p => new ContactMessageDto

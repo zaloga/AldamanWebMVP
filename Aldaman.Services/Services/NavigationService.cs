@@ -64,6 +64,7 @@ public sealed class NavigationService : INavigationService
         if (!Cache.TryGetValue(cacheKey, out IEnumerable<NavigationDto>? result) || result == null)
         {
             var contents = await Context.Contents
+                .AsNoTracking()
                 .Where(p => p.PlaceToShow.HasFlag(placeToShow) && p.IsPublished)
                 .SelectMany(p => p.Translations.Where(t => t.CultureCode == culture))
                 .Where(t => !string.IsNullOrEmpty(t.Title) && !string.IsNullOrEmpty(t.Slug))
@@ -77,6 +78,7 @@ public sealed class NavigationService : INavigationService
                 .ToListAsync(ct);
 
             var groups = await Context.ContentGroups
+                .AsNoTracking()
                 .Where(g => g.PlaceToShow.HasFlag(placeToShow))
                 .SelectMany(g => g.Translations.Where(t => t.CultureCode == culture))
                 .Where(t => !string.IsNullOrEmpty(t.Title) && !string.IsNullOrEmpty(t.Slug))

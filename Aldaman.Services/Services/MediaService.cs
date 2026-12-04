@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Aldaman.Persistence.Context;
 using Aldaman.Persistence.Entities;
 using Aldaman.Persistence.Enums;
@@ -37,8 +38,8 @@ public sealed class MediaService : IMediaService
     public async Task<PagedResultDto<MediaAssetDto>> ListAssetsAsync(PaginationQuery query, bool filterDeleted = false, bool onlyImages = false, CancellationToken ct = default)
     {
         IQueryable<MediaAssetEntity> dbQuery = filterDeleted
-            ? Context.MediaAssets.IgnoreQueryFilters().Where(p => p.IsDeleted)
-            : Context.MediaAssets.AsQueryable();
+            ? Context.MediaAssets.IgnoreQueryFilters().AsNoTracking().Where(p => p.IsDeleted)
+            : Context.MediaAssets.AsNoTracking();
 
         if (onlyImages)
         {
@@ -99,7 +100,7 @@ public sealed class MediaService : IMediaService
         List<MediaAssetDto> items = await dbQuery
             .Skip((query.Page - 1) * query.PageSize)
             .Take(query.PageSize)
-            .Select(p => Map(p))
+            .Select(ProjectToDto)
             .ToListAsync(ct);
 
         return new PagedResultDto<MediaAssetDto>
@@ -212,10 +213,12 @@ public sealed class MediaService : IMediaService
 
     public async Task<MediaAssetDto?> GetAssetAsync(Guid id, CancellationToken ct = default)
     {
-        MediaAssetEntity? asset = await Context.MediaAssets
+        return await Context.MediaAssets
             .IgnoreQueryFilters()
-            .FirstOrDefaultAsync(p => p.Id == id, ct);
-        return asset != null ? Map(asset) : null;
+            .AsNoTracking()
+            .Where(p => p.Id == id)
+            .Select(ProjectToDto)
+            .FirstOrDefaultAsync(ct);
     }
 
     public async Task UpdateAssetAsync(UpdateMediaAssetDto dto, CancellationToken ct = default)
@@ -276,17 +279,58 @@ public sealed class MediaService : IMediaService
 
     public async Task DeleteMediaAsync(IEnumerable<string> relativePaths, CancellationToken ct = default)
     {
-        foreach (string path in relativePaths.Distinct())
+        List<string> distinctPaths = relativePaths.Distinct().ToList();
+        if (distinctPaths.Count == 0)
         {
-            MediaAssetEntity? asset = await Context.MediaAssets
-                .IgnoreQueryFilters()
-                .FirstOrDefaultAsync(a => a.RelativePath == path, ct);
-            if (asset != null)
-            {
-                await HardDeleteAssetAsync(asset.Id, ct);
-            }
+            return;
         }
+
+        var assets = await Context.MediaAssets
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(a => distinctPaths.Contains(a.RelativePath))
+            .Select(a => new { a.Id, a.StoredFileName, a.StorageProvider })
+            .ToListAsync(ct);
+
+        if (assets.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var asset in assets)
+        {
+            IFileStorageService targetStorage = ServiceProvider.GetKeyedService<IFileStorageService>(asset.StorageProvider)
+                ?? ServiceProvider.GetRequiredKeyedService<IFileStorageService>(StorageProviderType.FileSystem);
+
+            await targetStorage.DeleteAsync(asset.StoredFileName, ct);
+        }
+
+        List<Guid> assetIds = assets.Select(a => a.Id).ToList();
+        await Context.MediaAssets
+            .IgnoreQueryFilters()
+            .Where(a => assetIds.Contains(a.Id))
+            .ExecuteDeleteAsync(ct);
     }
+
+    private static readonly Expression<Func<MediaAssetEntity, MediaAssetDto>> ProjectToDto = p => new MediaAssetDto
+    {
+        Id = p.Id,
+        OriginalFileName = p.OriginalFileName,
+        RelativePath = p.RelativePath,
+        ContentType = p.ContentType,
+        FileSize = p.FileSize,
+        Width = p.Width,
+        Height = p.Height,
+        StorageProvider = p.StorageProvider,
+        AltTextDefault = p.AltTextDefault,
+        TitleDefault = p.TitleDefault,
+        UploadedAtUtc = p.CreatedAtUtc,
+        UpdatedAtUtc = p.UpdatedAtUtc,
+        IsImage = p.IsImage,
+        IsVideo = p.IsVideo,
+        IsDeleted = p.IsDeleted,
+        DeletedAtUtc = p.DeletedAtUtc
+    };
 
     private static MediaAssetDto Map(MediaAssetEntity p)
     {

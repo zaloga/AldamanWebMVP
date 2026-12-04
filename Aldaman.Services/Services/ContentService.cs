@@ -69,8 +69,8 @@ public sealed class ContentService : IContentService
         CancellationToken ct = default)
     {
         IQueryable<ContentEntity> dbQuery = filterDeleted
-            ? Context.Contents.IgnoreQueryFilters().Where(p => p.IsDeleted)
-            : Context.Contents.AsQueryable();
+            ? Context.Contents.IgnoreQueryFilters().AsNoTracking().Where(p => p.IsDeleted)
+            : Context.Contents.AsNoTracking();
 
         // Filtering
         if (!string.IsNullOrWhiteSpace(query.SearchTerm))
@@ -311,6 +311,7 @@ public sealed class ContentService : IContentService
     public async Task PopulateAvailableOptionsAsync(ContentEditDto dto, string? culture = null, CancellationToken ct = default)
     {
         dto.AvailableContentGroups = await Context.ContentGroups
+            .AsNoTracking()
             .OrderBy(g => g.GroupOrder)
             .Select(g => new
             {
@@ -396,6 +397,7 @@ public sealed class ContentService : IContentService
             .IgnoreQueryFilters()
             .Include(p => p.Translations)
             .Include(p => p.ContentGroups)
+            .AsSplitQuery()
             .FirstOrDefaultAsync(p => p.Id == id, ct);
 
         if (entity == null)
@@ -652,6 +654,7 @@ public sealed class ContentService : IContentService
         if (!Cache.TryGetValue(cacheKey, out PagedResultDto<ContentListItemDto>? result) || result == null)
         {
             IQueryable<ContentEntity> dbQuery = Context.Contents
+                .AsNoTracking()
                 .Where(p => p.IsPublished && p.Translations.Any(t => t.CultureCode == culture))
                 .OrderByDescending(p => p.PublishedAtUtc);
 
@@ -761,6 +764,7 @@ public sealed class ContentService : IContentService
         if (!Cache.TryGetValue(cacheKey, out IEnumerable<ContentDetailDto>? result) || result == null)
         {
             result = await Context.Contents
+                .AsNoTracking()
                 .Where(p => p.PlaceToShow.HasFlag(PlaceToShowEnum.HomePage))
                 .Where(p => p.Translations.Any(t => t.CultureCode == culture))
                 .OrderBy(p => p.Order)
@@ -804,6 +808,7 @@ public sealed class ContentService : IContentService
         if (!Cache.TryGetValue(cacheKey, out IEnumerable<ContentDetailDto>? result) || result == null)
         {
             result = await Context.Contents
+                .AsNoTracking()
                 .Where(p => p.PlaceToShow.HasFlag(PlaceToShowEnum.Sidebar) && p.IsPublished)
                 .Where(p => p.Translations.Any(t => t.CultureCode == culture))
                 .OrderBy(p => p.Order)
@@ -847,7 +852,9 @@ public sealed class ContentService : IContentService
         if (!Cache.TryGetValue(cacheKey, out Dictionary<string, string>? result) || result == null)
         {
             result = await Context.ContentTranslations
+                .AsNoTracking()
                 .Where(t => t.ContentId == id && !string.IsNullOrEmpty(t.Slug))
+                .Select(t => new { t.CultureCode, t.Slug })
                 .ToDictionaryAsync(t => t.CultureCode, t => t.Slug, ct);
 
             Cache.Set(cacheKey, result, CacheOptions);
@@ -866,6 +873,7 @@ public sealed class ContentService : IContentService
         if (!Cache.TryGetValue(cacheKey, out (ContentNavigationDto? Previous, ContentNavigationDto? Next) result))
         {
             DateTime? publishedAt = await Context.Contents
+                .AsNoTracking()
                 .Where(p => p.Id == currentContentId)
                 .Select(p => p.PublishedAtUtc)
                 .FirstOrDefaultAsync(ct);
@@ -878,6 +886,7 @@ public sealed class ContentService : IContentService
             {
                 // Previous content (older)
                 ContentNavigationDto? previousDto = await Context.Contents
+                    .AsNoTracking()
                     .Where(p => p.IsPublished && p.PublishedAtUtc < publishedAt.Value && p.Translations.Any(t => t.CultureCode == culture))
                     .OrderByDescending(p => p.PublishedAtUtc)
                     .Select(p => p.Translations
@@ -892,6 +901,7 @@ public sealed class ContentService : IContentService
 
                 // Next content (newer)
                 ContentNavigationDto? nextDto = await Context.Contents
+                    .AsNoTracking()
                     .Where(p => p.IsPublished && p.PublishedAtUtc > publishedAt.Value && p.Translations.Any(t => t.CultureCode == culture))
                     .OrderBy(p => p.PublishedAtUtc)
                     .Select(p => p.Translations
@@ -925,6 +935,7 @@ public sealed class ContentService : IContentService
         if (!Cache.TryGetValue(cacheKey, out string? result))
         {
             result = await Context.ContentTranslations
+                .AsNoTracking()
                 .Where(t => t.CultureCode == targetCulture && t.Content.IsPublished && !t.Content.IsDeleted && t.Content.Translations.Any(s => s.Slug == slug))
                 .Select(t => t.Slug)
                 .FirstOrDefaultAsync(ct);

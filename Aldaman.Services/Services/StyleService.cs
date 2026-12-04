@@ -24,6 +24,7 @@ public sealed class StyleService : IStyleService
         {
             styles = await _context.StyleSettings
                 .AsNoTracking()
+                .Select(s => new { s.Key, s.Value })
                 .ToDictionaryAsync(s => s.Key, s => s.Value, ct);
 
             var cacheEntryOptions = new MemoryCacheEntryOptions()
