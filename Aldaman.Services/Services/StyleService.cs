@@ -1,8 +1,10 @@
 using Aldaman.Persistence.Context;
+using Aldaman.Services.Configuration;
 using Aldaman.Services.Dtos.StyleSettings;
 using Aldaman.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Options;
 
 namespace Aldaman.Services.Services;
 
@@ -11,11 +13,14 @@ public sealed class StyleService : IStyleService
     private const string CacheKey = "ActiveStyles";
     private readonly AppDbContext _context;
     private readonly IMemoryCache _cache;
+    private readonly MemoryCacheEntryOptions _cacheOptions;
 
-    public StyleService(AppDbContext context, IMemoryCache cache)
+    public StyleService(AppDbContext context, IMemoryCache cache, IOptions<CacheSettings> cacheOptions)
     {
         _context = context;
         _cache = cache;
+        _cacheOptions = new MemoryCacheEntryOptions()
+            .SetAbsoluteExpiration(TimeSpan.FromHours(cacheOptions.Value.StyleExpirationHours));
     }
 
     public async Task<Dictionary<string, string>> GetActiveStylesAsync(CancellationToken ct = default)
@@ -27,10 +32,7 @@ public sealed class StyleService : IStyleService
                 .Select(s => new { s.Key, s.Value })
                 .ToDictionaryAsync(s => s.Key, s => s.Value, ct);
 
-            var cacheEntryOptions = new MemoryCacheEntryOptions()
-                .SetAbsoluteExpiration(TimeSpan.FromHours(24));
-
-            _cache.Set(CacheKey, styles, cacheEntryOptions);
+            _cache.Set(CacheKey, styles, _cacheOptions);
         }
 
         return styles;

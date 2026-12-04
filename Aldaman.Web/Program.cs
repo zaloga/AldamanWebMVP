@@ -7,12 +7,14 @@ using Aldaman.Services;
 using Aldaman.Services.Configuration;
 using Aldaman.Web.Constants;
 using Aldaman.Web.Extensions;
+using Aldaman.Web.Infrastructure;
 using Aldaman.Web.Middleware;
 using FluentValidation;
 using FluentValidation.AspNetCore;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Localization.Routing;
+using Microsoft.Extensions.Caching.Memory;
 using Serilog;
 
 namespace Aldaman.Web;
@@ -28,7 +30,7 @@ public class Program
             loggerConfiguration.ReadFrom.Configuration(context.Configuration));
 
         // Add services to the container.
-        builder.Services.AddPersistence(builder.Configuration);
+        builder.Services.AddPersistence(builder.Configuration, builder.Environment.IsDevelopment());
         builder.Services.AddEmailIntegration(builder.Configuration);
 
         // Add Identity and Authorization
@@ -42,8 +44,6 @@ public class Program
         builder.Services.Configure<Aldaman.Services.Configuration.McpSettings>(builder.Configuration.GetSection(Aldaman.Services.Configuration.McpSettings.SectionName));
         builder.Services.AddSingleton<Aldaman.Services.Interfaces.IMcpSessionManager, Aldaman.Services.Services.McpSessionManager>();
         builder.Services.AddScoped<Aldaman.Services.Interfaces.IMcpMessageHandlerService, Aldaman.Services.Services.McpMessageHandlerService>();
-
-        builder.Services.AddMemoryCache();
 
         builder.Services.AddValidatorsFromAssemblyContaining<Program>();
         builder.Services.AddValidatorsFromAssemblyContaining<Aldaman.Services.Validators.Media.UpdateMediaAssetDtoValidator>();
@@ -62,6 +62,16 @@ public class Program
         // Cache configuration
         var cacheSection = builder.Configuration.GetSection(CacheSettings.SectionName);
         builder.Services.Configure<CacheSettings>(cacheSection);
+        CacheSettings cacheSettings = cacheSection.Get<CacheSettings>() ?? new CacheSettings();
+
+        if (cacheSettings.Enabled)
+        {
+            builder.Services.AddMemoryCache();
+        }
+        else
+        {
+            builder.Services.AddSingleton<IMemoryCache, NoMemmoryCache>();
+        }
 
         var localizationSettings = localizationSection.Get<LocalizationSettings>()!;
         var supportedCultures = localizationSettings.SupportedCultures
