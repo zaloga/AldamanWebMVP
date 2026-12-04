@@ -16,4 +16,5 @@ public class ContentGroupListItemDto
     public DateTime? UpdatedAtUtc { get; set; }
     public DateTime CreatedAtUtc { get; set; }
     public DateTime? DeletedAtUtc { get; set; }
+    public List<ContentGroupItemSelectionDto> Contents { get; set; } = new();
 }

@@ -91,6 +91,9 @@ public sealed class ContentGroupService : IContentGroupService
             SortByConstants.Locations => query.SortDescending
                 ? dbQuery.OrderByDescending(p => p.PlaceToShow)
                 : dbQuery.OrderBy(p => p.PlaceToShow),
+            SortByConstants.Contents => query.SortDescending
+                ? dbQuery.OrderByDescending(p => p.Contents.Count(c => !c.Content.IsDeleted))
+                : dbQuery.OrderBy(p => p.Contents.Count(c => !c.Content.IsDeleted)),
             SortByConstants.CreatedAt => query.SortDescending
                 ? dbQuery.OrderByDescending(p => p.CreatedAtUtc)
                 : dbQuery.OrderBy(p => p.CreatedAtUtc),
@@ -145,7 +148,20 @@ public sealed class ContentGroupService : IContentGroupService
                     .OrderByDescending(t => culture == null || t.CultureCode == culture)
                     .Select(t => new { t.Title, t.Slug })
                     .FirstOrDefault(),
-                MaxTranslationUpdatedAtUtc = p.Translations.Max(t => (DateTime?)t.UpdatedAtUtc)
+                MaxTranslationUpdatedAtUtc = p.Translations.Max(t => (DateTime?)t.UpdatedAtUtc),
+                Contents = p.Contents
+                    .Where(c => !c.Content.IsDeleted)
+                    .OrderBy(c => c.Order)
+                    .Select(c => new
+                    {
+                        c.ContentId,
+                        c.Order,
+                        Translation = c.Content.Translations
+                            .OrderByDescending(t => culture == null || t.CultureCode == culture)
+                            .Select(t => new { t.Title, t.Slug })
+                            .FirstOrDefault()
+                    })
+                    .ToList()
             })
             .Select(x => new ContentGroupListItemDto
             {
@@ -160,7 +176,14 @@ public sealed class ContentGroupService : IContentGroupService
                         ? x.MaxTranslationUpdatedAtUtc
                         : x.Group.UpdatedAtUtc),
                 CreatedAtUtc = x.Group.CreatedAtUtc,
-                DeletedAtUtc = x.Group.DeletedAtUtc
+                DeletedAtUtc = x.Group.DeletedAtUtc,
+                Contents = x.Contents.Select(c => new ContentGroupItemSelectionDto
+                {
+                    Id = c.ContentId,
+                    Title = c.Translation != null ? c.Translation.Title : string.Empty,
+                    Slug = c.Translation != null ? c.Translation.Slug : string.Empty,
+                    Order = c.Order
+                }).ToList()
             })
             .ToListAsync(ct);
 

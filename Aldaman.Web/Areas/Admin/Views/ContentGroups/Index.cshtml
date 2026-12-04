@@ -54,6 +54,7 @@
             <thead>
                 <tr>
                     <th sort-by="@SortByConstants.Title" default-descending="false" class="ps-4 py-3 text-uppercase small fw-bold text-muted">@Localizer[UIResources.ContentGroup]</th>
+                    <th sort-by="@SortByConstants.Contents" default-descending="true" class="py-3 text-uppercase small fw-bold text-muted">@Localizer[UIResources.Contents]</th>
                     <th sort-by="@SortByConstants.Locations" default-descending="false" class="py-3 text-uppercase small fw-bold text-muted text-center">@Localizer[UIResources.Locations]</th>
                     <th sort-by="@SortByConstants.GroupOrder" default-descending="false" class="py-3 text-uppercase small fw-bold text-muted text-center">@Localizer[UIResources.Order]</th>
                     <th sort-by="@SortByConstants.Status" default-descending="true" class="py-3 text-uppercase small fw-bold text-muted">@Localizer[UIResources.Status]</th>
@@ -64,7 +65,7 @@
                 @if (!Model.Items.Any())
                 {
                     <tr>
-                        <td colspan="5" class="text-center py-5 text-muted">@Localizer[UIResources.NoItemsFound]</td>
+                        <td colspan="6" class="text-center py-5 text-muted">@Localizer[UIResources.NoItemsFound]</td>
                     </tr>
                 }
                 @foreach (var item in Model.Items)
@@ -76,6 +77,32 @@
                             <div class="text-muted small mt-2 text-break">
                                 @groupUrl
                             </div>
+                        </td>
+                        <td class="py-3">
+                            @if (!item.Contents.Any())
+                            {
+                                <span class="text-muted small">@Localizer[UIResources.None]</span>
+                            }
+                            else
+                            {
+                                <ol class="list-unstyled mb-0 small d-flex flex-column gap-1">
+                                    @for (int i = 0; i < item.Contents.Count; i++)
+                                    {
+                                        var content = item.Contents[i];
+                                        <li class="d-flex align-items-center gap-1">
+                                            <span class="badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle">@(i + 1)</span>
+                                            @if (Model.IsDeleted)
+                                            {
+                                                <span class="text-muted">@content.Title</span>
+                                            }
+                                            else
+                                            {
+                                                <a asp-controller="Contents" asp-action="Update" asp-route-id="@content.Id" class="text-decoration-none text-dark">@content.Title</a>
+                                            }
+                                        </li>
+                                    }
+                                </ol>
+                            }
                         </td>
                         <td class="py-3 text-center">
                             <div class="d-flex flex-wrap gap-2 justify-content-center small">
