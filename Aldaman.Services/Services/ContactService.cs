@@ -53,6 +53,9 @@ public sealed class ContactService : IContactService
             SortByConstants.Sender => query.SortDescending
                 ? dbQuery.OrderByDescending(p => p.EmailOrPhone)
                 : dbQuery.OrderBy(p => p.EmailOrPhone),
+            SortByConstants.Subject => query.SortDescending
+                ? dbQuery.OrderByDescending(p => p.Subject).ThenByDescending(p => p.Message)
+                : dbQuery.OrderBy(p => p.Subject).ThenBy(p => p.Message),
             SortByConstants.CreatedAt => query.SortDescending ? dbQuery.OrderByDescending(p => p.CreatedAtUtc) : dbQuery.OrderBy(p => p.CreatedAtUtc),
             SortByConstants.State => query.SortDescending ? dbQuery.OrderByDescending(p => p.State) : dbQuery.OrderBy(p => p.State),
             SortByConstants.DeletedAt => query.SortDescending ? dbQuery.OrderByDescending(p => p.DeletedAtUtc) : dbQuery.OrderBy(p => p.DeletedAtUtc),

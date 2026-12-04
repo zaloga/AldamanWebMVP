@@ -21,5 +21,6 @@ public static class SortByConstants
     public const string State = "State";
     public const string Status = "Status";
     public const string Sender = "Sender";
+    public const string Subject = "Subject";
 }
 
