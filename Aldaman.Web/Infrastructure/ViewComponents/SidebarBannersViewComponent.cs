@@ -7,22 +7,22 @@ namespace Aldaman.Web.Infrastructure.ViewComponents;
 
 public class SidebarBannersViewComponent : ViewComponent
 {
-    private IContentService ContentService { get; }
+    private IContentGroupService ContentGroupService { get; }
 
-    public SidebarBannersViewComponent(IContentService contentService)
+    public SidebarBannersViewComponent(IContentGroupService contentGroupService)
     {
-        ContentService = contentService;
+        ContentGroupService = contentGroupService;
     }
 
     public async Task<IViewComponentResult> InvokeAsync()
     {
         string cultureCode = CultureInfo.CurrentUICulture.Name;
 
-        var banners = await ContentService.GetSidebarBannersCachedAsync(cultureCode);
+        var sidebarGroups = await ContentGroupService.GetSidebarContentGroupsCachedAsync(cultureCode);
 
         var model = new SidebarBannersViewModel
         {
-            Banners = banners
+            SidebarGroups = sidebarGroups
         };
 
         return View(model);

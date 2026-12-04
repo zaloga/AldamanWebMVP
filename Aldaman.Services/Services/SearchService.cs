@@ -46,7 +46,7 @@ public sealed class SearchService : ISearchService
                 {
                     Title = t.Title,
                     Content = t.PlainText ?? string.Empty,
-                    Url = t.Content.PlaceToShow.HasFlag(PlaceToShowEnum.HomePage)
+                    Url = t.Content.ContentGroups.Any(cg => cg.ContentGroup.PlaceToShow.HasFlag(PlaceToShowEnum.HomePage))
                         ? $"{baseUrl}/{cultureCode}#{t.Slug}"
                         : $"{baseUrl}/{cultureCode}/content/{t.Slug}",
                     Type = "Content"
@@ -83,7 +83,7 @@ public sealed class SearchService : ISearchService
                 .Select(t => new AutocompleteResultDto
                 {
                     Title = t.Title,
-                    Url = t.Content.PlaceToShow.HasFlag(PlaceToShowEnum.HomePage)
+                    Url = t.Content.ContentGroups.Any(cg => cg.ContentGroup.PlaceToShow.HasFlag(PlaceToShowEnum.HomePage))
                         ? $"{baseUrl}/{cultureCode}#{t.Slug}"
                         : $"{baseUrl}/{cultureCode}/content/{t.Slug}"
                 })

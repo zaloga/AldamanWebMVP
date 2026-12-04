@@ -15,13 +15,6 @@ public class ContentConfiguration : BaseEntityAuditableSoftDelConfiguration<Cont
             .IsRequired()
             .HasDefaultValue(ContentTypeEnum.Post);
 
-        builder.Property(x => x.PlaceToShow)
-            .IsRequired();
-
-        builder.Property(x => x.Order)
-            .IsRequired()
-            .HasDefaultValue(0);
-
         builder.Property(x => x.IsPublished)
             .IsRequired()
             .HasDefaultValue(false);
@@ -47,7 +40,5 @@ public class ContentConfiguration : BaseEntityAuditableSoftDelConfiguration<Cont
         // Indexes
         builder.HasIndex(x => x.IsPublished);
         builder.HasIndex(x => x.PublishedAtUtc);
-        builder.HasIndex(x => x.PlaceToShow);
-        builder.HasIndex(x => x.Order);
     }
 }

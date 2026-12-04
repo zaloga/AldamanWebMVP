@@ -13,16 +13,6 @@ public class ContentEntity : BaseEntityAuditableSoftDel
     public ContentTypeEnum ContentType { get; set; } = ContentTypeEnum.Post;
 
     /// <summary>
-    /// Indicates where this content item should be displayed (e.g. HomePage, TopNavigation, Footer).
-    /// </summary>
-    public PlaceToShowEnum PlaceToShow { get; set; } = PlaceToShowEnum.None;
-
-    /// <summary>
-    /// Sorting order of the content item.
-    /// </summary>
-    public int Order { get; set; } = 0;
-
-    /// <summary>
     /// Optional cover image media asset ID.
     /// </summary>
     public Guid? CoverMediaAssetId { get; set; }

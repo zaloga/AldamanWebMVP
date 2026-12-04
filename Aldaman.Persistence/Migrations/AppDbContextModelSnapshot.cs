@@ -17,7 +17,7 @@ namespace Aldaman.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.11")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -230,14 +230,6 @@ namespace Aldaman.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
 
-                    b.Property<int>("Order")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int")
-                        .HasDefaultValue(0);
-
-                    b.Property<int>("PlaceToShow")
-                        .HasColumnType("int");
-
                     b.Property<DateTime?>("PublishedAtUtc")
                         .HasColumnType("datetime2");
 
@@ -256,10 +248,6 @@ namespace Aldaman.Persistence.Migrations
                     b.HasIndex("DeletedByUserId");
 
                     b.HasIndex("IsPublished");
-
-                    b.HasIndex("Order");
-
-                    b.HasIndex("PlaceToShow");
 
                     b.HasIndex("PublishedAtUtc");
 

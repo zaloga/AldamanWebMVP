@@ -44,7 +44,31 @@ public sealed class NavigationService : INavigationService
 
     public async Task<IEnumerable<NavigationDto>> GetHomePageNavigationAsync(string culture, CancellationToken ct = default)
     {
-        return await GetNavigationInternalCachedAsync(culture, PlaceToShowEnum.HomePage, ct);
+        string cacheKey = $"Navigation:{culture}:{PlaceToShowEnum.HomePage}";
+
+        if (!Cache.TryGetValue(cacheKey, out IEnumerable<NavigationDto>? result) || result == null)
+        {
+            result = await Context.ContentGroupContents
+                .AsNoTracking()
+                .Where(c => !c.ContentGroup.IsDeleted
+                    && c.ContentGroup.PlaceToShow.HasFlag(PlaceToShowEnum.HomePage)
+                    && !c.Content.IsDeleted
+                    && c.Content.IsPublished)
+                .OrderBy(c => c.Order)
+                .SelectMany(c => c.Content.Translations
+                    .Where(t => t.CultureCode == culture && t.Title != "" && t.Slug != "")
+                    .Select(t => new NavigationDto
+                    {
+                        Title = t.Title,
+                        Slug = t.Slug,
+                        Order = c.Order
+                    }))
+                .ToListAsync(ct);
+
+            Cache.Set(cacheKey, result, CacheOptions);
+        }
+
+        return result;
     }
 
     public async Task<IEnumerable<NavigationDto>> GetTopNavigationAsync(string culture, CancellationToken ct = default)
@@ -63,37 +87,20 @@ public sealed class NavigationService : INavigationService
 
         if (!Cache.TryGetValue(cacheKey, out IEnumerable<NavigationDto>? result) || result == null)
         {
-            var contents = await Context.Contents
+            result = await Context.ContentGroupTranslations
                 .AsNoTracking()
-                .Where(p => p.PlaceToShow.HasFlag(placeToShow) && p.IsPublished)
-                .SelectMany(p => p.Translations.Where(t => t.CultureCode == culture))
-                .Where(t => !string.IsNullOrEmpty(t.Title) && !string.IsNullOrEmpty(t.Slug))
+                .Where(t => t.CultureCode == culture
+                    && t.Title != ""
+                    && t.Slug != ""
+                    && t.ContentGroup.PlaceToShow.HasFlag(placeToShow))
+                .OrderBy(t => t.ContentGroup.GroupOrder)
                 .Select(t => new NavigationDto
                 {
                     Title = t.Title,
                     Slug = t.Slug,
-                    IsGroup = false,
-                    Order = t.Content.Order
-                })
-                .ToListAsync(ct);
-
-            var groups = await Context.ContentGroups
-                .AsNoTracking()
-                .Where(g => g.PlaceToShow.HasFlag(placeToShow))
-                .SelectMany(g => g.Translations.Where(t => t.CultureCode == culture))
-                .Where(t => !string.IsNullOrEmpty(t.Title) && !string.IsNullOrEmpty(t.Slug))
-                .Select(t => new NavigationDto
-                {
-                    Title = t.Title,
-                    Slug = t.Slug,
-                    IsGroup = true,
                     Order = t.ContentGroup.GroupOrder
                 })
                 .ToListAsync(ct);
-
-            result = contents.Concat(groups)
-                .OrderBy(item => item.Order)
-                .ToList();
 
             Cache.Set(cacheKey, result, CacheOptions);
         }

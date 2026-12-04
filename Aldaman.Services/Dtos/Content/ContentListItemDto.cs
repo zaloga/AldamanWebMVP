@@ -15,8 +15,6 @@ public class ContentListItemDto
     public string? CoverImageRelativePath { get; set; }
     public bool DisplayExpanded { get; set; }
     public string? BodyHtml { get; set; }
-    public PlaceToShowEnum PlaceToShow { get; set; }
-    public int Order { get; set; }
     public bool IsPublished { get; set; }
     public DateTime? PublishedAtUtc { get; set; }
     public DateTime CreatedAtUtc { get; set; }

@@ -10,8 +10,6 @@ public class ContentEditDto
 {
     public Guid? Id { get; set; }
     public ContentTypeEnum ContentType { get; set; } = ContentTypeEnum.Post;
-    public PlaceToShowEnum PlaceToShow { get; set; } = PlaceToShowEnum.None;
-    public int Order { get; set; } = 0;
     public Guid? CoverMediaAssetId { get; set; }
     public IFormFile? CoverImageFile { get; set; }
     public string? CoverImageRelativePath { get; set; }

@@ -264,7 +264,7 @@ public sealed class ContentGroupService : IContentGroupService
     {
         dto.AvailableContents = await Context.Contents
             .AsNoTracking()
-            .OrderBy(p => p.Order)
+            .OrderByDescending(p => p.CreatedAtUtc)
             .Select(p => new
             {
                 p.Id,
@@ -570,7 +570,8 @@ public sealed class ContentGroupService : IContentGroupService
 
     public async Task<ContentGroupDetailDto?> GetHomePageContentGroupCachedAsync(string culture, CancellationToken ct = default)
     {
-        string cacheKey = $"ContentGroup:HomePage:{culture}";
+        bool isAdmin = UserContext.IsAdminOrSuperAdmin;
+        string cacheKey = $"ContentGroup:HomePage:{culture}:{isAdmin}";
 
         if (!Cache.TryGetValue(cacheKey, out ContentGroupDetailDto? result))
         {
@@ -613,7 +614,7 @@ public sealed class ContentGroupService : IContentGroupService
                 }
                 else
                 {
-                    List<ContentGroupDetailItemDto> items = await LoadContentGroupItemsAsync(group.Id, culture, isAdmin: false, ct);
+                    List<ContentGroupDetailItemDto> items = await LoadContentGroupItemsAsync(group.Id, culture, isAdmin, ct);
 
                     result = new ContentGroupDetailDto
                     {
@@ -625,6 +626,68 @@ public sealed class ContentGroupService : IContentGroupService
                         Items = items
                     };
                 }
+            }
+
+            Cache.Set(cacheKey, result, CacheOptions);
+        }
+
+        return result;
+    }
+
+    public async Task<IEnumerable<ContentGroupDetailDto>> GetSidebarContentGroupsCachedAsync(string culture, CancellationToken ct = default)
+    {
+        bool isAdmin = UserContext.IsAdminOrSuperAdmin;
+        string cacheKey = $"ContentGroup:Sidebar:{culture}:{isAdmin}";
+
+        if (!Cache.TryGetValue(cacheKey, out List<ContentGroupDetailDto>? result) || result == null)
+        {
+            var groups = await Context.ContentGroups
+                .AsNoTracking()
+                .Where(p => p.PlaceToShow.HasFlag(PlaceToShowEnum.Sidebar))
+                .OrderBy(p => p.GroupOrder)
+                .Select(p => new
+                {
+                    p.Id,
+                    p.PlaceToShow,
+                    p.GroupOrder,
+                    Translations = p.Translations.Select(t => new
+                    {
+                        t.CultureCode,
+                        t.Title,
+                        t.Slug
+                    }).ToList()
+                })
+                .ToListAsync(ct);
+
+            string defaultCulture = Localization.DefaultCulture;
+            result = [];
+
+            foreach (var group in groups)
+            {
+                var translation = group.Translations.FirstOrDefault(t => string.Equals(t.CultureCode, culture, StringComparison.OrdinalIgnoreCase))
+                    ?? group.Translations.FirstOrDefault(t => string.Equals(t.CultureCode, defaultCulture, StringComparison.OrdinalIgnoreCase))
+                    ?? group.Translations.FirstOrDefault();
+
+                if (translation == null)
+                {
+                    continue;
+                }
+
+                List<ContentGroupDetailItemDto> items = await LoadContentGroupItemsAsync(group.Id, culture, isAdmin, ct);
+                if (items.Count == 0)
+                {
+                    continue;
+                }
+
+                result.Add(new ContentGroupDetailDto
+                {
+                    Id = group.Id,
+                    Title = translation.Title,
+                    Slug = translation.Slug,
+                    PlaceToShow = group.PlaceToShow,
+                    GroupOrder = group.GroupOrder,
+                    Items = items
+                });
             }
 
             Cache.Set(cacheKey, result, CacheOptions);
@@ -655,8 +718,6 @@ public sealed class ContentGroupService : IContentGroupService
                 c.Content.ContentType,
                 c.Content.PublishedAtUtc,
                 c.Content.IsPublished,
-                c.Content.PlaceToShow,
-                ContentOrder = c.Content.Order,
                 CoverImageRelativePath = c.Content.CoverMediaAsset != null ? c.Content.CoverMediaAsset.RelativePath : null
             })
             .ToListAsync(ct);
@@ -721,9 +782,7 @@ public sealed class ContentGroupService : IContentGroupService
                     BodyHtml = translation.BodyHtml,
                     CoverImageRelativePath = item.CoverImageRelativePath,
                     PublishedAtUtc = item.PublishedAtUtc,
-                    IsPublished = item.IsPublished,
-                    PlaceToShow = item.PlaceToShow,
-                    Order = item.ContentOrder
+                    IsPublished = item.IsPublished
                 }
             });
         }

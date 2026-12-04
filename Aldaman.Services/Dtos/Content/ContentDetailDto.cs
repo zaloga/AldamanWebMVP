@@ -20,7 +20,5 @@ public class ContentDetailDto
     public string? CoverImageRelativePath { get; set; }
     public DateTime? PublishedAtUtc { get; set; }
     public bool IsPublished { get; set; }
-    public PlaceToShowEnum PlaceToShow { get; set; }
-    public int Order { get; set; }
     public string? AuthorName { get; set; }
 }

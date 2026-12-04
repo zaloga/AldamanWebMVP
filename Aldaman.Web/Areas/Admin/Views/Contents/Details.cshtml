@@ -211,38 +211,6 @@
                                 <span class="text-muted">@Localizer[UIResources.NotSet]</span>
                             }
                         </dd>
-
-                        <dt class="col-sm-6 text-muted small text-uppercase fw-bold">@Localizer[UIResources.Locations]</dt>
-                        <dd class="col-sm-6">
-                            @if (Model.PlaceToShow != PlaceToShowEnum.None)
-                            {
-                                <div class="d-flex flex-wrap gap-1">
-                                    @if (Model.PlaceToShow.HasFlag(PlaceToShowEnum.HomePage))
-                                    {
-                                        <i class="bi bi-house-door" data-bs-toggle="tooltip" title="@Localizer[UIResources.HomePage]"></i>
-                                    }
-                                    @if (Model.PlaceToShow.HasFlag(PlaceToShowEnum.TopNavigation))
-                                    {
-                                        <i class="bi bi-window-fullscreen" data-bs-toggle="tooltip" title="@Localizer[UIResources.TopNavigation]"></i>
-                                    }
-                                    @if (Model.PlaceToShow.HasFlag(PlaceToShowEnum.Footer))
-                                    {
-                                        <i class="bi bi-window-fullscreen flip-y" data-bs-toggle="tooltip" title="@Localizer[UIResources.Footer]"></i>
-                                    }
-                                    @if (Model.PlaceToShow.HasFlag(PlaceToShowEnum.Sidebar))
-                                    {
-                                        <i class="bi bi-layout-sidebar-inset-reverse" data-bs-toggle="tooltip" title="@Localizer[UIResources.Sidebar]"></i>
-                                    }
-                                </div>
-                            }
-                            else
-                            {
-                                <span class="text-muted">@Localizer[UIResources.NotSet]</span>
-                            }
-                        </dd>
-
-                        <dt class="col-sm-6 text-muted small text-uppercase fw-bold">@Localizer[UIResources.Order]</dt>
-                        <dd class="col-sm-6 text-secondary fw-medium">@Model.Order</dd>
                     </dl>
 
                     <hr />

@@ -94,9 +94,6 @@ public sealed class ContentService : IContentService
             SortByConstants.Title => query.SortDescending
                 ? dbQuery.OrderByDescending(p => p.Translations.Where(t => culture == null || t.CultureCode == culture).Select(t => t.Title).FirstOrDefault())
                 : dbQuery.OrderBy(p => p.Translations.Where(t => culture == null || t.CultureCode == culture).Select(t => t.Title).FirstOrDefault()),
-            SortByConstants.Locations => query.SortDescending
-                ? dbQuery.OrderByDescending(p => p.PlaceToShow)
-                : dbQuery.OrderBy(p => p.PlaceToShow),
             SortByConstants.DisplayMode => query.SortDescending
                 ? dbQuery.OrderByDescending(p => p.ContentType)
                 : dbQuery.OrderBy(p => p.ContentType),
@@ -106,9 +103,6 @@ public sealed class ContentService : IContentService
             SortByConstants.PublishedAt => query.SortDescending
                 ? dbQuery.OrderByDescending(p => p.PublishedAtUtc)
                 : dbQuery.OrderBy(p => p.PublishedAtUtc),
-            SortByConstants.PageOrder or nameof(ContentEntity.Order) => query.SortDescending
-                ? dbQuery.OrderByDescending(p => p.Order)
-                : dbQuery.OrderBy(p => p.Order),
             SortByConstants.GroupOrder => query.SortDescending
                 ? dbQuery.OrderByDescending(p => p.ContentGroups.Select(cg => (int?)cg.ContentGroup.GroupOrder).FirstOrDefault() ?? int.MaxValue)
                 : dbQuery.OrderBy(p => p.ContentGroups.Select(cg => (int?)cg.ContentGroup.GroupOrder).FirstOrDefault() ?? int.MaxValue),
@@ -117,21 +111,13 @@ public sealed class ContentService : IContentService
                 : dbQuery.OrderBy(p => p.DeletedAtUtc),
             _ => filterDeleted
                 ? dbQuery.OrderByDescending(p => p.DeletedAtUtc).ThenByDescending(p => p.CreatedAtUtc).ThenByDescending(p => p.UpdatedAtUtc)
-                : (query.SortDescending
-                    ? dbQuery.OrderByDescending(p => p.PublishedAtUtc).ThenByDescending(p => p.CreatedAtUtc).ThenByDescending(p => p.UpdatedAtUtc)
-                    : dbQuery.OrderBy(p => p.PublishedAtUtc).ThenBy(p => p.CreatedAtUtc).ThenBy(p => p.UpdatedAtUtc))
+                : dbQuery.OrderByDescending(p => p.CreatedAtUtc)
         };
 
         // Secondary sort: GroupOrder asc (if not already primary)
         if (query.SortBy != SortByConstants.GroupOrder && query.SortBy != SortByConstants.Status)
         {
             orderedQuery = orderedQuery.ThenBy(p => p.ContentGroups.Select(cg => (int?)cg.ContentGroup.GroupOrder).FirstOrDefault() ?? int.MaxValue);
-        }
-
-        // Tertiary sort: PageOrder (Order) asc (if not already primary)
-        if (query.SortBy != SortByConstants.PageOrder && query.SortBy != nameof(ContentEntity.Order) && query.SortBy != SortByConstants.Status)
-        {
-            orderedQuery = orderedQuery.ThenBy(p => p.Order);
         }
 
         // Date fallback desc
@@ -182,8 +168,6 @@ public sealed class ContentService : IContentService
                 Slug = x.Translation != null ? x.Translation.Slug : string.Empty,
                 Perex = x.Translation != null ? x.Translation.Perex : null,
                 DisplayExpanded = x.Translation != null && x.Translation.DisplayExpanded,
-                PlaceToShow = x.Content.PlaceToShow,
-                Order = x.Content.Order,
                 IsPublished = x.Content.IsPublished,
                 PublishedAtUtc = x.Content.PublishedAtUtc,
                 CoverImageRelativePath = x.CoverImageRelativePath,
@@ -219,15 +203,17 @@ public sealed class ContentService : IContentService
             {
                 p.Id,
                 p.ContentType,
-                p.PlaceToShow,
-                p.Order,
                 p.IsDeleted,
                 p.DeletedAtUtc,
                 p.CoverMediaAssetId,
                 CoverImageRelativePath = p.CoverMediaAsset != null ? p.CoverMediaAsset.RelativePath : null,
                 p.IsPublished,
                 p.PublishedAtUtc,
-                ContentGroupId = p.ContentGroups.Select(cg => (Guid?)cg.ContentGroupId).FirstOrDefault(),
+                ContentGroupId = p.ContentGroups
+                    .OrderBy(cg => cg.CreatedAtUtc)
+                    .ThenBy(cg => cg.ContentGroupId)
+                    .Select(cg => (Guid?)cg.ContentGroupId)
+                    .FirstOrDefault(),
                 Translations = p.Translations.Select(t => new
                 {
                     t.CultureCode,
@@ -249,8 +235,6 @@ public sealed class ContentService : IContentService
         {
             Id = entity.Id,
             ContentType = entity.ContentType,
-            PlaceToShow = entity.PlaceToShow,
-            Order = entity.Order,
             IsDeleted = entity.IsDeleted,
             DeletedAtUtc = entity.DeletedAtUtc,
             CoverMediaAssetId = entity.CoverMediaAssetId,
@@ -335,8 +319,6 @@ public sealed class ContentService : IContentService
         var entity = new ContentEntity
         {
             ContentType = dto.ContentType,
-            PlaceToShow = dto.PlaceToShow,
-            Order = dto.Order,
             CoverMediaAssetId = dto.CoverMediaAssetId,
             IsPublished = dto.IsPublished,
             PublishedAtUtc = dto.IsPublished ? (dto.PublishedAtUtc ?? DateTime.UtcNow) : null,
@@ -411,8 +393,6 @@ public sealed class ContentService : IContentService
 
         // 2. Update core properties
         entity.ContentType = dto.ContentType;
-        entity.PlaceToShow = dto.PlaceToShow;
-        entity.Order = dto.Order;
         entity.IsPublished = dto.IsPublished;
 
         if (dto.RemoveCoverImage)
@@ -516,27 +496,22 @@ public sealed class ContentService : IContentService
         }
 
         // 4. Update ContentGroup association
-        var currentGroup = entity.ContentGroups.FirstOrDefault();
         if (dto.ContentGroupId.HasValue && dto.ContentGroupId.Value != Guid.Empty)
         {
-            if (currentGroup == null)
+            bool alreadyInTargetGroup = entity.ContentGroups.Any(cg => cg.ContentGroupId == dto.ContentGroupId.Value);
+            if (!alreadyInTargetGroup)
             {
-                var maxOrder = await Context.ContentGroupContents
-                    .Where(c => c.ContentGroupId == dto.ContentGroupId.Value)
-                    .Select(c => (int?)c.Order)
-                    .MaxAsync(ct) ?? -1;
+                ContentGroupContentEntity? currentGroup = entity.ContentGroups
+                    .OrderBy(cg => cg.CreatedAtUtc)
+                    .ThenBy(cg => cg.ContentGroupId)
+                    .FirstOrDefault();
 
-                Context.ContentGroupContents.Add(new ContentGroupContentEntity
+                if (currentGroup != null)
                 {
-                    ContentGroupId = dto.ContentGroupId.Value,
-                    ContentId = entity.Id,
-                    Order = maxOrder + 1
-                });
-            }
-            else if (currentGroup.ContentGroupId != dto.ContentGroupId.Value)
-            {
-                Context.ContentGroupContents.Remove(currentGroup);
-                var maxOrder = await Context.ContentGroupContents
+                    Context.ContentGroupContents.Remove(currentGroup);
+                }
+
+                int maxOrder = await Context.ContentGroupContents
                     .Where(c => c.ContentGroupId == dto.ContentGroupId.Value)
                     .Select(c => (int?)c.Order)
                     .MaxAsync(ct) ?? -1;
@@ -549,9 +524,9 @@ public sealed class ContentService : IContentService
                 });
             }
         }
-        else if (currentGroup != null)
+        else if (entity.ContentGroups.Count > 0)
         {
-            Context.ContentGroupContents.Remove(currentGroup);
+            Context.ContentGroupContents.RemoveRange(entity.ContentGroups);
         }
 
         await Context.SaveChangesAsync(ct);
@@ -683,8 +658,6 @@ public sealed class ContentService : IContentService
                     PublishedAtUtc = x.Content.PublishedAtUtc,
                     IsPublished = x.Content.IsPublished,
                     CoverImageRelativePath = x.CoverImageRelativePath,
-                    PlaceToShow = x.Content.PlaceToShow,
-                    Order = x.Content.Order,
                     CreatedAtUtc = x.Content.CreatedAtUtc
                 })
                 .ToListAsync(ct);
@@ -745,99 +718,9 @@ public sealed class ContentService : IContentService
                     CoverImageRelativePath = x.CoverImageRelativePath,
                     PublishedAtUtc = x.Content.PublishedAtUtc,
                     IsPublished = x.Content.IsPublished,
-                    PlaceToShow = x.Content.PlaceToShow,
-                    Order = x.Content.Order,
                     AuthorName = x.AuthorName
                 })
                 .FirstOrDefaultAsync(ct);
-
-            Cache.Set(cacheKey, result, CacheOptions);
-        }
-
-        return result;
-    }
-
-    public async Task<IEnumerable<ContentDetailDto>> GetHomePageCachedAsync(string culture, CancellationToken ct = default)
-    {
-        string cacheKey = $"Content:Home:{culture}";
-
-        if (!Cache.TryGetValue(cacheKey, out IEnumerable<ContentDetailDto>? result) || result == null)
-        {
-            result = await Context.Contents
-                .AsNoTracking()
-                .Where(p => p.PlaceToShow.HasFlag(PlaceToShowEnum.HomePage))
-                .Where(p => p.Translations.Any(t => t.CultureCode == culture))
-                .OrderBy(p => p.Order)
-                .Select(p => new
-                {
-                    Content = p,
-                    Translation = p.Translations
-                        .Where(t => t.CultureCode == culture)
-                        .Select(t => new { t.Title, t.DisplayTitle, t.DisplayExpanded, t.Slug, t.Perex, t.BodyHtml })
-                        .First(),
-                    CoverImageRelativePath = p.CoverMediaAsset != null ? p.CoverMediaAsset.RelativePath : null
-                })
-                .Select(x => new ContentDetailDto
-                {
-                    Id = x.Content.Id,
-                    ContentType = x.Content.ContentType,
-                    Title = x.Translation.Title,
-                    DisplayTitle = x.Translation.DisplayTitle,
-                    DisplayExpanded = x.Translation.DisplayExpanded,
-                    Slug = x.Translation.Slug,
-                    Perex = x.Translation.Perex,
-                    BodyHtml = x.Translation.BodyHtml,
-                    CoverImageRelativePath = x.CoverImageRelativePath,
-                    PublishedAtUtc = x.Content.PublishedAtUtc,
-                    IsPublished = x.Content.IsPublished,
-                    PlaceToShow = x.Content.PlaceToShow,
-                    Order = x.Content.Order
-                })
-                .ToListAsync(ct);
-
-            Cache.Set(cacheKey, result, CacheOptions);
-        }
-
-        return result;
-    }
-
-    public async Task<IEnumerable<ContentDetailDto>> GetSidebarBannersCachedAsync(string culture, CancellationToken ct = default)
-    {
-        string cacheKey = $"Content:Sidebar:{culture}";
-
-        if (!Cache.TryGetValue(cacheKey, out IEnumerable<ContentDetailDto>? result) || result == null)
-        {
-            result = await Context.Contents
-                .AsNoTracking()
-                .Where(p => p.PlaceToShow.HasFlag(PlaceToShowEnum.Sidebar) && p.IsPublished)
-                .Where(p => p.Translations.Any(t => t.CultureCode == culture))
-                .OrderBy(p => p.Order)
-                .Select(p => new
-                {
-                    Content = p,
-                    Translation = p.Translations
-                        .Where(t => t.CultureCode == culture)
-                        .Select(t => new { t.Title, t.DisplayTitle, t.DisplayExpanded, t.Slug, t.Perex, t.BodyHtml })
-                        .First(),
-                    CoverImageRelativePath = p.CoverMediaAsset != null ? p.CoverMediaAsset.RelativePath : null
-                })
-                .Select(x => new ContentDetailDto
-                {
-                    Id = x.Content.Id,
-                    ContentType = x.Content.ContentType,
-                    Title = x.Translation.Title,
-                    DisplayTitle = x.Translation.DisplayTitle,
-                    DisplayExpanded = x.Translation.DisplayExpanded,
-                    Slug = x.Translation.Slug,
-                    Perex = x.Translation.Perex,
-                    BodyHtml = x.Translation.BodyHtml,
-                    CoverImageRelativePath = x.CoverImageRelativePath,
-                    PublishedAtUtc = x.Content.PublishedAtUtc,
-                    IsPublished = x.Content.IsPublished,
-                    PlaceToShow = x.Content.PlaceToShow,
-                    Order = x.Content.Order
-                })
-                .ToListAsync(ct);
 
             Cache.Set(cacheKey, result, CacheOptions);
         }

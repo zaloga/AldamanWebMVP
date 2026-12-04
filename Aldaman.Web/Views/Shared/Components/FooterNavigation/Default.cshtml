@@ -4,11 +4,9 @@
 
 @foreach (var navigation in Model)
 {
-    var targetController = navigation.IsGroup ? "ContentGroup" : "Content";
-    var routeName = navigation.IsGroup ? RouteConstants.ContentGroupDetail : RouteConstants.ContentDetail;
-    var isActive = ViewContext.IsNavActive(targetController, "Detail", navigation.Slug);
+    var isActive = ViewContext.IsNavActive("ContentGroup", "Detail", navigation.Slug);
     <a class="@(isActive ? "footer-link-active" : "footer-link")" 
-       asp-route="@routeName" 
+       asp-route="@RouteConstants.ContentGroupDetail" 
        asp-route-culture="@CurrentCulture" 
        asp-route-slug="@navigation.Slug">
         @navigation.Title

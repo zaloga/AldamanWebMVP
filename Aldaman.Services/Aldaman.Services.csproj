@@ -8,12 +8,8 @@
 
   <ItemGroup>
     <PackageReference Include="FluentValidation" Version="12.1.1" />
-    <PackageReference Include="Microsoft.AspNetCore.Identity" Version="2.3.12" />
-    <PackageReference Include="Microsoft.Extensions.Identity.Core" Version="10.0.11" />
-    <PackageReference Include="Microsoft.Extensions.Localization.Abstractions" Version="10.0.11" />
     <PackageReference Include="HtmlSanitizer" Version="9.2.995" />
     <PackageReference Include="System.Drawing.Common" Version="10.0.11" />
-    <PackageReference Include="System.Security.Cryptography.Xml" Version="10.0.11" />
     <PackageReference Include="SkiaSharp" Version="4.151.1" />
     <PackageReference Include="AWSSDK.S3" Version="3.7.415.11" />
   </ItemGroup>

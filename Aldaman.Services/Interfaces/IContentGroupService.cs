@@ -69,6 +69,11 @@ public interface IContentGroupService
     Task<ContentGroupDetailDto?> GetHomePageContentGroupCachedAsync(string culture, CancellationToken ct = default);
 
     /// <summary>
+    /// Gets the content groups configured to display in the sidebar, ordered by GroupOrder.
+    /// </summary>
+    Task<IEnumerable<ContentGroupDetailDto>> GetSidebarContentGroupsCachedAsync(string culture, CancellationToken ct = default);
+
+    /// <summary>
     /// Finds the slug for a content group in a target culture if it exists under the given slug in any other culture.
     /// </summary>
     Task<string?> GetRedirectSlugCachedAsync(string slug, string targetCulture, CancellationToken ct = default);

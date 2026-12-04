@@ -43,7 +43,7 @@
         </div>
         <div class="col-12 col-md-auto col-lg-auto d-flex gap-2">
             <button type="submit" class="btn btn-outline-primary flex-grow-1 flex-md-grow-0">@Localizer[UIResources.Filter]</button>
-            <button type="button" data-action="clear-filter" data-default-sort-by="@(Model.IsDeleted ? SortByConstants.CreatedAt : SortByConstants.PageOrder)" data-default-sort-desc="@(Model.IsDeleted ? "true" : "false")" class="btn btn-outline-secondary flex-grow-1 flex-md-grow-0">@Localizer[UIResources.Clear]</button>
+            <button type="button" data-action="clear-filter" data-default-sort-by="@SortByConstants.CreatedAt" data-default-sort-desc="true" class="btn btn-outline-secondary flex-grow-1 flex-md-grow-0">@Localizer[UIResources.Clear]</button>
         </div>
     </form>
 </div>
@@ -55,8 +55,6 @@
                 <tr>
                     <th sort-by="@SortByConstants.Title" default-descending="false" class="ps-4 py-3 text-uppercase small fw-bold text-muted">@Localizer[UIResources.TitleAndPerex]</th>
                     <th class="py-3 text-uppercase small fw-bold text-muted">@Localizer[UIResources.CoverImage]</th>
-                    <th sort-by="@SortByConstants.Locations" default-descending="false" class="py-3 text-uppercase small fw-bold text-muted text-center">@Localizer[UIResources.Locations]</th>
-                    <th sort-by="@SortByConstants.PageOrder" default-descending="false" class="py-3 text-uppercase small fw-bold text-muted text-center">@Localizer[UIResources.Order]</th>
                     <th sort-by="@SortByConstants.DisplayMode" default-descending="false" class="py-3 text-uppercase small fw-bold text-muted text-center">@Localizer[UIResources.DisplayMode]</th>
                     <th sort-by="@SortByConstants.Status" default-descending="true" class="py-3 text-uppercase small fw-bold text-muted">@Localizer[UIResources.Status]</th>
                     <th class="py-3 text-uppercase small fw-bold text-muted text-end pe-4">@Localizer[UIResources.Actions]</th>
@@ -66,7 +64,7 @@
                 @if (!Model.Items.Any())
                 {
                     <tr>
-                        <td colspan="7" class="text-center py-5 text-muted">@Localizer[UIResources.NoItemsFound]</td>
+                        <td colspan="5" class="text-center py-5 text-muted">@Localizer[UIResources.NoItemsFound]</td>
                     </tr>
                 }
                 @foreach (var item in Model.Items)
@@ -94,41 +92,6 @@
                                     <i class="bi bi-image" style="font-size: 20px;"></i>
                                 </div>
                             }
-                        </td>
-                        <td class="py-3 text-center">
-                            <div class="d-flex flex-wrap gap-2 justify-content-center small">
-                                @if (item.PlaceToShow.HasFlag(PlaceToShowEnum.HomePage))
-                                {
-                                    <span class="d-inline-flex align-items-center text-nowrap">
-                                        <i class="bi bi-house-door fs-6 me-1"></i>@Localizer[UIResources.HomePage]
-                                    </span>
-                                }
-                                @if (item.PlaceToShow.HasFlag(PlaceToShowEnum.TopNavigation))
-                                {
-                                    <span class="d-inline-flex align-items-center text-nowrap">
-                                        <i class="bi bi-window-fullscreen fs-6 me-1"></i>@Localizer[UIResources.TopNavigation]
-                                    </span>
-                                }
-                                @if (item.PlaceToShow.HasFlag(PlaceToShowEnum.Footer))
-                                {
-                                    <span class="d-inline-flex align-items-center text-nowrap">
-                                        <i class="bi bi-window-fullscreen flip-y fs-6 me-1"></i>@Localizer[UIResources.Footer]
-                                    </span>
-                                }
-                                @if (item.PlaceToShow.HasFlag(PlaceToShowEnum.Sidebar))
-                                {
-                                    <span class="d-inline-flex align-items-center text-nowrap">
-                                        <i class="bi bi-layout-sidebar-inset-reverse fs-6 me-1"></i>@Localizer[UIResources.Sidebar]
-                                    </span>
-                                }
-                                @if (item.PlaceToShow == PlaceToShowEnum.None)
-                                {
-                                    <span class="text-muted">@Localizer[UIResources.NotSet]</span>
-                                }
-                            </div>
-                        </td>
-                        <td class="py-3 text-center">
-                            <div class="fw-medium text-secondary">@item.Order</div>
                         </td>
                         <td class="py-3 text-center">
                             @if (item.ContentType == ContentTypeEnum.Page)

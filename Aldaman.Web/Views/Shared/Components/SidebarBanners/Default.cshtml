@@ -1,56 +1,67 @@
-@using Aldaman.Persistence.Enums
 @model Aldaman.Web.ViewModels.SidebarBannersViewModel
 
-@if (Model.Banners != null && Model.Banners.Any())
+@if (Model.SidebarGroups != null && Model.SidebarGroups.Any(g => g.Items.Any()))
 {
-    <aside class="flex flex-col gap-6" aria-label="@Localizer[UIResources.Sidebar]">
-        @foreach (var banner in Model.Banners)
+    <aside class="flex flex-col gap-8" aria-label="@Localizer[UIResources.Sidebar]">
+        @foreach (var sidebarGroup in Model.SidebarGroups.Where(g => g.Items.Any()))
         {
-            <div class="rounded-2xl border border-amber-900/10 dark:border-amber-500/15 bg-[#fffaf5] dark:bg-[#1e1a17]/80 p-5 shadow-xs hover:shadow-md transition-all card-motif-b">
-                @if (!string.IsNullOrWhiteSpace(banner.CoverImageRelativePath))
+            <section class="flex flex-col gap-4">
+                @if (!string.IsNullOrWhiteSpace(sidebarGroup.Title))
                 {
-                    <div class="mb-3.5 overflow-hidden rounded-xl bg-stone-100 dark:bg-stone-800">
-                        <img src="@banner.CoverImageRelativePath"
-                             alt="@banner.Title"
-                             class="w-full h-auto object-cover rounded-xl" />
+                    <h2 class="text-sm font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 px-1">
+                        @sidebarGroup.Title
+                    </h2>
+                }
+                @foreach (var item in sidebarGroup.Items)
+                {
+                    var banner = item.Content;
+                    <div class="rounded-2xl border border-amber-900/10 dark:border-amber-500/15 bg-[#fffaf5] dark:bg-[#1e1a17]/80 p-5 shadow-xs hover:shadow-md transition-all card-motif-b">
+                        @if (!string.IsNullOrWhiteSpace(banner.CoverImageRelativePath))
+                        {
+                            <div class="mb-3.5 overflow-hidden rounded-xl bg-stone-100 dark:bg-stone-800">
+                                <img src="@banner.CoverImageRelativePath"
+                                     alt="@banner.Title"
+                                     class="w-full h-auto object-cover rounded-xl" />
+                            </div>
+                        }
+
+                        @if (banner.DisplayTitle && !string.IsNullOrWhiteSpace(banner.Title))
+                        {
+                            <h3 class="font-bold text-red-700 dark:text-stone-100 text-base sm:text-lg mb-2">
+                                @banner.Title
+                            </h3>
+                        }
+
+                        @if (!string.IsNullOrWhiteSpace(banner.Perex))
+                        {
+                            <p class="text-xs sm:text-sm text-stone-600 dark:text-stone-400 mb-2.5 leading-relaxed">
+                                @banner.Perex
+                            </p>
+                        }
+
+                        @if (!string.IsNullOrWhiteSpace(banner.BodyHtml))
+                        {
+                            <div class="ql-snow mb-2.5">
+                                <div class="ql-editor !p-0 text-xs sm:text-sm text-stone-700 dark:text-stone-300">
+                                    @Html.Raw(banner.BodyHtml)
+                                </div>
+                            </div>
+                        }
+
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <div class="flex justify-end">
+                                <a asp-area="Admin" asp-controller="Contents" asp-action="Update" asp-route-id="@banner.Id"
+                                   class="inline-flex items-center gap-1 text-xs font-semibold text-stone-500 hover:text-amber-700 dark:hover:text-amber-400"
+                                   title="@Localizer[UIResources.EditContent]">
+                                    <i class="bi bi-pencil"></i>
+                                    <span>@Localizer[UIResources.EditContent]</span>
+                                </a>
+                            </div>
+                        }
                     </div>
                 }
-
-                @if (banner.DisplayTitle && !string.IsNullOrWhiteSpace(banner.Title))
-                {
-                    <h3 class="font-bold text-red-700 dark:text-stone-100 text-base sm:text-lg mb-2">
-                        @banner.Title
-                    </h3>
-                }
-
-                @if (!string.IsNullOrWhiteSpace(banner.Perex))
-                {
-                    <p class="text-xs sm:text-sm text-stone-600 dark:text-stone-400 mb-2.5 leading-relaxed">
-                        @banner.Perex
-                    </p>
-                }
-
-                @if (!string.IsNullOrWhiteSpace(banner.BodyHtml))
-                {
-                    <div class="ql-snow mb-2.5">
-                        <div class="ql-editor !p-0 text-xs sm:text-sm text-stone-700 dark:text-stone-300">
-                            @Html.Raw(banner.BodyHtml)
-                        </div>
-                    </div>
-                }
-
-                @if (User.Identity?.IsAuthenticated == true)
-                {
-                    <div class="flex justify-end">
-                        <a asp-area="Admin" asp-controller="Contents" asp-action="Update" asp-route-id="@banner.Id"
-                           class="inline-flex items-center gap-1 text-xs font-semibold text-stone-500 hover:text-amber-700 dark:hover:text-amber-400"
-                           title="@Localizer[UIResources.EditContent]">
-                            <i class="bi bi-pencil"></i>
-                            <span>@Localizer[UIResources.EditContent]</span>
-                        </a>
-                    </div>
-                }
-            </div>
+            </section>
         }
     </aside>
 }

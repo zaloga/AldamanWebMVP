@@ -1,5 +1,5 @@
 @inject Aldaman.Services.Interfaces.IStyleService StyleService
-@inject Aldaman.Services.Interfaces.IContentService ContentService
+@inject Aldaman.Services.Interfaces.IContentGroupService ContentGroupService
 @using Aldaman.Web.Extensions
 <!DOCTYPE html>
 <html lang="@CurrentCulture" class="h-full">
@@ -76,8 +76,8 @@
         <div class="content-backdrop-motif absolute inset-0 -z-10" aria-hidden="true"></div>
         <div class="container relative">
             @{
-                var sidebarBanners = await ContentService.GetSidebarBannersCachedAsync(CurrentCulture);
-                var hasSidebar = sidebarBanners.Any();
+                var sidebarGroups = await ContentGroupService.GetSidebarContentGroupsCachedAsync(CurrentCulture);
+                var hasSidebar = sidebarGroups.Any(g => g.Items.Any());
             }
             @if (hasSidebar)
             {

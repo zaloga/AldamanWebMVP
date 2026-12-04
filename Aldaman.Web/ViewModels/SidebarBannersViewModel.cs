@@ -1,8 +1,8 @@
-using Aldaman.Services.Dtos.Content;
+using Aldaman.Services.Dtos.ContentGroup;
 
 namespace Aldaman.Web.ViewModels;
 
 public class SidebarBannersViewModel
 {
-    public IEnumerable<ContentDetailDto> Banners { get; set; } = Enumerable.Empty<ContentDetailDto>();
+    public IEnumerable<ContentGroupDetailDto> SidebarGroups { get; set; } = Enumerable.Empty<ContentGroupDetailDto>();
 }
