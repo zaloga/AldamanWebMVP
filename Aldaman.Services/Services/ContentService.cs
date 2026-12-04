@@ -98,6 +98,12 @@ public sealed class ContentService : IContentService
             SortByConstants.Title => query.SortDescending
                 ? dbQuery.OrderByDescending(p => p.Translations.Where(t => culture == null || t.CultureCode == culture).Select(t => t.Title).FirstOrDefault())
                 : dbQuery.OrderBy(p => p.Translations.Where(t => culture == null || t.CultureCode == culture).Select(t => t.Title).FirstOrDefault()),
+            SortByConstants.Locations => query.SortDescending
+                ? dbQuery.OrderByDescending(p => p.PlaceToShow)
+                : dbQuery.OrderBy(p => p.PlaceToShow),
+            SortByConstants.DisplayMode => query.SortDescending
+                ? dbQuery.OrderByDescending(p => p.ContentType)
+                : dbQuery.OrderBy(p => p.ContentType),
             SortByConstants.CreatedAt => query.SortDescending
                 ? dbQuery.OrderByDescending(p => p.CreatedAtUtc)
                 : dbQuery.OrderBy(p => p.CreatedAtUtc),
