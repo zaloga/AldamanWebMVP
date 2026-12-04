@@ -102,7 +102,7 @@ public class SortableHeaderTagHelper : TagHelper
         }
         else
         {
-            iconHtml = "<i class=\"bi bi-arrow-down-up text-muted opacity-25\"></i>";
+            iconHtml = "<i class=\"bi bi-arrow-down-up text-muted opacity-50\"></i>";
         }
 
         linkBuilder.InnerHtml.AppendHtml($"<span>{headerText}</span> {iconHtml}");

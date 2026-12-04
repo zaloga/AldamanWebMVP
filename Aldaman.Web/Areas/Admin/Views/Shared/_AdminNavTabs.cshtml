@@ -5,20 +5,12 @@
         <a class="btn py-1 px-2 px-sm-3 d-inline-flex align-items-center @(!Model.IsDeleted ? "btn-outline-primary pe-none" : "btn-outline-secondary border-0")" asp-action="Index" asp-route-deleted="false">
             <i class="bi @Model.ActiveIcon me-1"></i>
             <span>@Model.ActiveTitle</span>
-            @if (Model.ActiveCount.HasValue)
-            {
-                <span class="badge @(!Model.IsDeleted ? "bg-primary text-white" : "bg-secondary") ms-1">@Model.ActiveCount.Value</span>
-            }
         </a>
     </li>
     <li class="nav-item">
         <a class="btn py-1 px-2 px-sm-3 d-inline-flex align-items-center @(Model.IsDeleted ? "btn-outline-danger pe-none" : "btn-outline-secondary border-0")" asp-action="Index" asp-route-deleted="true">
             <i class="bi @Model.DeletedIcon me-1"></i>
             <span>@Model.DeletedTitle</span>
-            @if (Model.DeletedCount.HasValue)
-            {
-                <span class="badge @(Model.IsDeleted ? "bg-danger text-white" : "bg-secondary") ms-1">@Model.DeletedCount.Value</span>
-            }
         </a>
     </li>
 </ul>

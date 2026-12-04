@@ -982,6 +982,9 @@
   <data name="DeletedContents" xml:space="preserve">
     <value>Deleted Contents</value>
   </data>
+  <data name="TitleAndPerex" xml:space="preserve">
+    <value>Title and Perex</value>
+  </data>
   <data name="CreateContent" xml:space="preserve">
     <value>Create Content</value>
   </data>

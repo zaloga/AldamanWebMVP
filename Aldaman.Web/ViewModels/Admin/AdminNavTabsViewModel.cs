@@ -7,6 +7,4 @@ public sealed class AdminNavTabsViewModel
     public required string DeletedTitle { get; init; }
     public string ActiveIcon { get; init; } = "bi-collection";
     public string DeletedIcon { get; init; } = "bi-trash";
-    public int? ActiveCount { get; init; }
-    public int? DeletedCount { get; init; }
 }

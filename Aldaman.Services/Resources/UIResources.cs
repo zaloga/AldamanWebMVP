@@ -146,6 +146,7 @@ public sealed class UIResources
     // Admin Content
     public const string Contents = nameof(Contents);
     public const string Content = nameof(Content);
+    public const string TitleAndPerex = nameof(TitleAndPerex);
     public const string DeletedContents = nameof(DeletedContents);
     public const string CreateContent = nameof(CreateContent);
     public const string UpdateContent = nameof(UpdateContent);
