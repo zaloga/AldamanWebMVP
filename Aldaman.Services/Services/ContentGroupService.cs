@@ -531,89 +531,7 @@ public sealed class ContentGroupService : IContentGroupService
             }
             else
             {
-                IQueryable<ContentGroupContentEntity> contentQuery = isAdmin
-                    ? Context.ContentGroupContents.IgnoreQueryFilters()
-                    : Context.ContentGroupContents;
-
-                var rawItems = await contentQuery
-                    .AsNoTracking()
-                    .Where(c => c.ContentGroupId == group.Id
-                        && (isAdmin || (!c.Content.IsDeleted && c.Content.IsPublished)))
-                    .OrderBy(c => c.Order)
-                    .Select(c => new
-                    {
-                        c.ContentId,
-                        c.Order,
-                        c.Content.ContentType,
-                        c.Content.PublishedAtUtc,
-                        c.Content.IsPublished,
-                        c.Content.PlaceToShow,
-                        ContentOrder = c.Content.Order,
-                        CoverImageRelativePath = c.Content.CoverMediaAsset != null ? c.Content.CoverMediaAsset.RelativePath : null
-                    })
-                    .ToListAsync(ct);
-
-                List<ContentGroupDetailItemDto> items = [];
-
-                if (rawItems.Count > 0)
-                {
-                    List<Guid> contentIds = rawItems
-                        .Select(i => i.ContentId)
-                        .Distinct()
-                        .ToList();
-
-                    var translations = await Context.ContentTranslations
-                        .AsNoTracking()
-                        .Where(t => contentIds.Contains(t.ContentId))
-                        .Select(t => new
-                        {
-                            t.ContentId,
-                            t.CultureCode,
-                            t.Title,
-                            t.DisplayTitle,
-                            t.DisplayExpanded,
-                            t.Slug,
-                            t.Perex,
-                            t.BodyHtml
-                        })
-                        .ToListAsync(ct);
-
-                    var translationByContentId = translations
-                        .GroupBy(t => t.ContentId)
-                        .ToDictionary(
-                            g => g.Key,
-                            g => g.FirstOrDefault(t => string.Equals(t.CultureCode, culture, StringComparison.OrdinalIgnoreCase)) ?? g.First());
-
-                    foreach (var item in rawItems)
-                    {
-                        if (!translationByContentId.TryGetValue(item.ContentId, out var translation))
-                        {
-                            continue;
-                        }
-
-                        items.Add(new ContentGroupDetailItemDto
-                        {
-                            Id = item.ContentId,
-                            Order = item.Order,
-                            Content = new ContentDetailDto
-                            {
-                                Id = item.ContentId,
-                                ContentType = item.ContentType,
-                                Title = translation.Title,
-                                DisplayTitle = translation.DisplayTitle,
-                                DisplayExpanded = translation.DisplayExpanded,
-                                Slug = translation.Slug,
-                                Perex = translation.Perex,
-                                BodyHtml = translation.BodyHtml,
-                                CoverImageRelativePath = item.CoverImageRelativePath,
-                                PublishedAtUtc = item.PublishedAtUtc,
-                                IsPublished = item.IsPublished,
-                                PlaceToShow = item.PlaceToShow,
-                                Order = item.ContentOrder
-                            }
-                        });
-                    }
-                }
+                List<ContentGroupDetailItemDto> items = await LoadContentGroupItemsAsync(group.Id, culture, isAdmin, ct);
 
                 result = new ContentGroupDetailDto
                 {
@@ -656,8 +574,6 @@ public sealed class ContentGroupService : IContentGroupService
 
         if (!Cache.TryGetValue(cacheKey, out ContentGroupDetailDto? result))
         {
-            string defaultCulture = Localization.DefaultCulture;
-
             var group = await Context.ContentGroups
                 .AsNoTracking()
                 .Where(p => p.PlaceToShow.HasFlag(PlaceToShowEnum.HomePage))
@@ -665,89 +581,154 @@ public sealed class ContentGroupService : IContentGroupService
                 {
                     p.Id,
                     p.PlaceToShow,
-                    p.GroupOrder,
-                    Translation = p.Translations
-                        .OrderByDescending(t => t.CultureCode == culture)
-                        .ThenByDescending(t => t.CultureCode == defaultCulture)
-                        .Select(t => new { t.Title, t.Slug })
-                        .FirstOrDefault(),
-                    Items = p.Contents
-                        .Where(c => !c.Content.IsDeleted && c.Content.IsPublished && c.Content.Translations.Any())
-                        .OrderBy(c => c.Order)
-                        .Select(c => new
-                        {
-                            c.ContentId,
-                            c.Order,
-                            c.Content.ContentType,
-                            c.Content.PublishedAtUtc,
-                            c.Content.IsPublished,
-                            c.Content.PlaceToShow,
-                            ContentOrder = c.Content.Order,
-                            CoverImageRelativePath = c.Content.CoverMediaAsset != null ? c.Content.CoverMediaAsset.RelativePath : null,
-                            Translation = c.Content.Translations
-                                .OrderByDescending(t => t.CultureCode == culture)
-                                .ThenByDescending(t => t.CultureCode == defaultCulture)
-                                .Select(t => new
-                                {
-                                    t.Title,
-                                    t.DisplayTitle,
-                                    t.DisplayExpanded,
-                                    t.Slug,
-                                    t.Perex,
-                                    t.BodyHtml
-                                })
-                                .FirstOrDefault()
-                        })
-                        .ToList()
+                    p.GroupOrder
                 })
                 .FirstOrDefaultAsync(ct);
 
-            if (group?.Translation == null)
+            if (group == null)
             {
                 result = null;
             }
             else
             {
-                List<ContentGroupDetailItemDto> items = group.Items
-                    .Where(c => c.Translation != null)
-                    .Select(c => new ContentGroupDetailItemDto
+                var translations = await Context.ContentGroupTranslations
+                    .AsNoTracking()
+                    .Where(t => t.ContentGroupId == group.Id)
+                    .Select(t => new
                     {
-                        Id = c.ContentId,
-                        Order = c.Order,
-                        Content = new ContentDetailDto
-                        {
-                            Id = c.ContentId,
-                            ContentType = c.ContentType,
-                            Title = c.Translation!.Title,
-                            DisplayTitle = c.Translation.DisplayTitle,
-                            DisplayExpanded = c.Translation.DisplayExpanded,
-                            Slug = c.Translation.Slug,
-                            Perex = c.Translation.Perex,
-                            BodyHtml = c.Translation.BodyHtml,
-                            CoverImageRelativePath = c.CoverImageRelativePath,
-                            PublishedAtUtc = c.PublishedAtUtc,
-                            IsPublished = c.IsPublished,
-                            PlaceToShow = c.PlaceToShow,
-                            Order = c.ContentOrder
-                        }
+                        t.CultureCode,
+                        t.Title,
+                        t.Slug
                     })
-                    .ToList();
+                    .ToListAsync(ct);
 
-                result = new ContentGroupDetailDto
+                string defaultCulture = Localization.DefaultCulture;
+                var translation = translations.FirstOrDefault(t => string.Equals(t.CultureCode, culture, StringComparison.OrdinalIgnoreCase))
+                    ?? translations.FirstOrDefault(t => string.Equals(t.CultureCode, defaultCulture, StringComparison.OrdinalIgnoreCase))
+                    ?? translations.FirstOrDefault();
+
+                if (translation == null)
                 {
-                    Id = group.Id,
-                    Title = group.Translation.Title,
-                    Slug = group.Translation.Slug,
-                    PlaceToShow = group.PlaceToShow,
-                    GroupOrder = group.GroupOrder,
-                    Items = items
-                };
+                    result = null;
+                }
+                else
+                {
+                    List<ContentGroupDetailItemDto> items = await LoadContentGroupItemsAsync(group.Id, culture, isAdmin: false, ct);
+
+                    result = new ContentGroupDetailDto
+                    {
+                        Id = group.Id,
+                        Title = translation.Title,
+                        Slug = translation.Slug,
+                        PlaceToShow = group.PlaceToShow,
+                        GroupOrder = group.GroupOrder,
+                        Items = items
+                    };
+                }
             }
 
             Cache.Set(cacheKey, result, CacheOptions);
         }
 
         return result;
+    }
+
+    private async Task<List<ContentGroupDetailItemDto>> LoadContentGroupItemsAsync(
+        Guid contentGroupId,
+        string culture,
+        bool isAdmin,
+        CancellationToken ct)
+    {
+        IQueryable<ContentGroupContentEntity> contentQuery = isAdmin
+            ? Context.ContentGroupContents.IgnoreQueryFilters()
+            : Context.ContentGroupContents;
+
+        var rawItems = await contentQuery
+            .AsNoTracking()
+            .Where(c => c.ContentGroupId == contentGroupId
+                && (isAdmin || (!c.Content.IsDeleted && c.Content.IsPublished)))
+            .OrderBy(c => c.Order)
+            .Select(c => new
+            {
+                c.ContentId,
+                c.Order,
+                c.Content.ContentType,
+                c.Content.PublishedAtUtc,
+                c.Content.IsPublished,
+                c.Content.PlaceToShow,
+                ContentOrder = c.Content.Order,
+                CoverImageRelativePath = c.Content.CoverMediaAsset != null ? c.Content.CoverMediaAsset.RelativePath : null
+            })
+            .ToListAsync(ct);
+
+        if (rawItems.Count == 0)
+        {
+            return [];
+        }
+
+        List<Guid> contentIds = rawItems
+            .Select(i => i.ContentId)
+            .Distinct()
+            .ToList();
+
+        var translations = await Context.ContentTranslations
+            .AsNoTracking()
+            .Where(t => contentIds.Contains(t.ContentId))
+            .Select(t => new
+            {
+                t.ContentId,
+                t.CultureCode,
+                t.Title,
+                t.DisplayTitle,
+                t.DisplayExpanded,
+                t.Slug,
+                t.Perex,
+                t.BodyHtml
+            })
+            .ToListAsync(ct);
+
+        string defaultCulture = Localization.DefaultCulture;
+        var translationByContentId = translations
+            .GroupBy(t => t.ContentId)
+            .ToDictionary(
+                g => g.Key,
+                g => g.FirstOrDefault(t => string.Equals(t.CultureCode, culture, StringComparison.OrdinalIgnoreCase))
+                    ?? g.FirstOrDefault(t => string.Equals(t.CultureCode, defaultCulture, StringComparison.OrdinalIgnoreCase))
+                    ?? g.First());
+
+        List<ContentGroupDetailItemDto> items = [];
+
+        foreach (var item in rawItems)
+        {
+            if (!translationByContentId.TryGetValue(item.ContentId, out var translation))
+            {
+                continue;
+            }
+
+            items.Add(new ContentGroupDetailItemDto
+            {
+                Id = item.ContentId,
+                Order = item.Order,
+                Content = new ContentDetailDto
+                {
+                    Id = item.ContentId,
+                    ContentType = item.ContentType,
+                    Title = translation.Title,
+                    DisplayTitle = translation.DisplayTitle,
+                    DisplayExpanded = translation.DisplayExpanded,
+                    Slug = translation.Slug,
+                    Perex = translation.Perex,
+                    BodyHtml = translation.BodyHtml,
+                    CoverImageRelativePath = item.CoverImageRelativePath,
+                    PublishedAtUtc = item.PublishedAtUtc,
+                    IsPublished = item.IsPublished,
+                    PlaceToShow = item.PlaceToShow,
+                    Order = item.ContentOrder
+                }
+            });
+        }
+
+        return items;
     }
 
     public async Task<string?> GetRedirectSlugCachedAsync(string slug, string targetCulture, CancellationToken ct = default)
