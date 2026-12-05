@@ -67,7 +67,7 @@ public sealed class ContentGroupService : IContentGroupService
     {
         IQueryable<ContentGroupEntity> dbQuery = filterDeleted
             ? Context.ContentGroups.IgnoreQueryFilters().AsNoTracking().Where(p => p.IsDeleted)
-            : Context.ContentGroups.AsNoTracking();
+            : Context.ContentGroups.IgnoreQueryFilters().AsNoTracking().Where(p => !p.IsDeleted);
 
         // Filtering
         if (!string.IsNullOrWhiteSpace(query.SearchTerm))
@@ -92,8 +92,8 @@ public sealed class ContentGroupService : IContentGroupService
                 ? dbQuery.OrderByDescending(p => p.PlaceToShow)
                 : dbQuery.OrderBy(p => p.PlaceToShow),
             SortByConstants.Contents => query.SortDescending
-                ? dbQuery.OrderByDescending(p => p.Contents.Count(c => !c.Content.IsDeleted))
-                : dbQuery.OrderBy(p => p.Contents.Count(c => !c.Content.IsDeleted)),
+                ? dbQuery.OrderByDescending(p => p.Contents.Count())
+                : dbQuery.OrderBy(p => p.Contents.Count()),
             SortByConstants.CreatedAt => query.SortDescending
                 ? dbQuery.OrderByDescending(p => p.CreatedAtUtc)
                 : dbQuery.OrderBy(p => p.CreatedAtUtc),
@@ -150,12 +150,13 @@ public sealed class ContentGroupService : IContentGroupService
                     .FirstOrDefault(),
                 MaxTranslationUpdatedAtUtc = p.Translations.Max(t => (DateTime?)t.UpdatedAtUtc),
                 Contents = p.Contents
-                    .Where(c => !c.Content.IsDeleted)
                     .OrderBy(c => c.Order)
                     .Select(c => new
                     {
                         c.ContentId,
                         c.Order,
+                        c.Content.IsPublished,
+                        c.Content.IsDeleted,
                         Translation = c.Content.Translations
                             .OrderByDescending(t => culture == null || t.CultureCode == culture)
                             .Select(t => new { t.Title, t.Slug })
@@ -182,7 +183,9 @@ public sealed class ContentGroupService : IContentGroupService
                     Id = c.ContentId,
                     Title = c.Translation != null ? c.Translation.Title : string.Empty,
                     Slug = c.Translation != null ? c.Translation.Slug : string.Empty,
-                    Order = c.Order
+                    Order = c.Order,
+                    IsPublished = c.IsPublished,
+                    IsDeleted = c.IsDeleted
                 }).ToList()
             })
             .ToListAsync(ct);
@@ -224,6 +227,8 @@ public sealed class ContentGroupService : IContentGroupService
                     {
                         c.ContentId,
                         c.Order,
+                        c.Content.IsPublished,
+                        c.Content.IsDeleted,
                         Translation = c.Content.Translations
                             .OrderByDescending(t => culture == null || t.CultureCode == culture)
                             .Select(t => new { t.Title, t.Slug })
@@ -258,7 +263,9 @@ public sealed class ContentGroupService : IContentGroupService
                 Id = c.ContentId,
                 Title = c.Translation?.Title ?? string.Empty,
                 Slug = c.Translation?.Slug ?? string.Empty,
-                Order = c.Order
+                Order = c.Order,
+                IsPublished = c.IsPublished,
+                IsDeleted = c.IsDeleted
             })
             .ToList()
         };

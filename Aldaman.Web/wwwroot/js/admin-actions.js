@@ -19,6 +19,12 @@ function initAdminI18n() {
 document.addEventListener('DOMContentLoaded', function () {
     initAdminI18n();
 
+    if (window.bootstrap && bootstrap.Tooltip) {
+        document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(function (el) {
+            new bootstrap.Tooltip(el);
+        });
+    }
+
     // Shared event delegation for buttons with data-action
     document.addEventListener('click', function (event) {
         // Delete / Hard-delete / Restore / Renew buttons
