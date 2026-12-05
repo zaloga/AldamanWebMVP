@@ -967,6 +967,9 @@
   <data name="AddExistingContent" xml:space="preserve">
     <value>Add Existing Content</value>
   </data>
+  <data name="AddToExistingContentGroup" xml:space="preserve">
+    <value>Add to Existing Page</value>
+  </data>
   <data name="Add" xml:space="preserve">
     <value>Add</value>
   </data>

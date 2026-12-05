@@ -234,11 +234,21 @@ public sealed class ContentService : IContentService
                 CoverImageRelativePath = p.CoverMediaAsset != null ? p.CoverMediaAsset.RelativePath : null,
                 p.IsPublished,
                 p.PublishedAtUtc,
-                ContentGroupId = p.ContentGroups
-                    .OrderBy(cg => cg.CreatedAtUtc)
-                    .ThenBy(cg => cg.ContentGroupId)
-                    .Select(cg => (Guid?)cg.ContentGroupId)
-                    .FirstOrDefault(),
+                Placements = p.ContentGroups
+                    .OrderBy(cg => cg.Order)
+                    .ThenBy(cg => cg.CreatedAtUtc)
+                    .Select(cg => new
+                    {
+                        cg.ContentGroupId,
+                        cg.Order,
+                        cg.ContentGroup.IsPublished,
+                        cg.ContentGroup.IsDeleted,
+                        Title = cg.ContentGroup.Translations
+                            .OrderByDescending(t => culture == null || t.CultureCode == culture)
+                            .Select(t => t.Title)
+                            .FirstOrDefault()
+                    })
+                    .ToList(),
                 Translations = p.Translations.Select(t => new
                 {
                     t.CultureCode,
@@ -266,7 +276,15 @@ public sealed class ContentService : IContentService
             CoverImageRelativePath = entity.CoverImageRelativePath,
             IsPublished = entity.IsPublished,
             PublishedAtUtc = entity.PublishedAtUtc,
-            ContentGroupId = entity.ContentGroupId,
+            ContentGroupIds = entity.Placements.Select(pl => pl.ContentGroupId).ToList(),
+            Placements = entity.Placements.Select(pl => new ContentPlacementSummaryDto
+            {
+                ContentGroupId = pl.ContentGroupId,
+                Title = pl.Title ?? string.Empty,
+                Order = pl.Order,
+                IsPublished = pl.IsPublished,
+                IsDeleted = pl.IsDeleted
+            }).ToList(),
             Translations = Localization.SupportedCultures.Select(c =>
             {
                 var translation = entity.Translations.FirstOrDefault(t => t.CultureCode == c);
@@ -303,9 +321,11 @@ public sealed class ContentService : IContentService
 
     public async Task<ContentEditDto> GetContentForCreateAsync(Guid? contentGroupId = null, string? culture = null, CancellationToken ct = default)
     {
+        Guid? initialGroupId = contentGroupId.HasValue && contentGroupId.Value != Guid.Empty ? contentGroupId : null;
         var dto = new ContentEditDto
         {
-            ContentGroupId = contentGroupId,
+            ContentGroupIds = initialGroupId.HasValue ? [initialGroupId.Value] : [],
+            ReturnContentGroupId = initialGroupId,
             Translations = Localization.SupportedCultures.Select(c => new ContentTranslationDto
             {
                 CultureCode = c,
@@ -324,6 +344,8 @@ public sealed class ContentService : IContentService
             .Select(g => new
             {
                 g.Id,
+                g.IsPublished,
+                g.IsDeleted,
                 Translation = g.Translations
                     .OrderByDescending(t => culture == null || t.CultureCode == culture)
                     .Select(t => new { t.Title, t.Slug })
@@ -334,7 +356,9 @@ public sealed class ContentService : IContentService
             {
                 Id = x.Id,
                 Title = x.Translation != null ? x.Translation.Title : string.Empty,
-                Slug = x.Translation != null ? x.Translation.Slug : string.Empty
+                Slug = x.Translation != null ? x.Translation.Slug : string.Empty,
+                IsPublished = x.IsPublished,
+                IsDeleted = x.IsDeleted
             })
             .ToListAsync(ct);
     }
@@ -377,16 +401,16 @@ public sealed class ContentService : IContentService
 
         Context.Contents.Add(entity);
 
-        if (dto.ContentGroupId.HasValue && dto.ContentGroupId.Value != Guid.Empty)
+        foreach (Guid contentGroupId in dto.ContentGroupIds.Where(g => g != Guid.Empty).Distinct())
         {
-            var maxOrder = await Context.ContentGroupContents
-                .Where(c => c.ContentGroupId == dto.ContentGroupId.Value)
+            int maxOrder = await Context.ContentGroupContents
+                .Where(c => c.ContentGroupId == contentGroupId)
                 .Select(c => (int?)c.Order)
                 .MaxAsync(ct) ?? -1;
 
             var groupContent = new ContentGroupContentEntity
             {
-                ContentGroupId = dto.ContentGroupId.Value,
+                ContentGroupId = contentGroupId,
                 ContentId = entity.Id,
                 Order = maxOrder + 1
             };
@@ -520,38 +544,37 @@ public sealed class ContentService : IContentService
             }
         }
 
-        // 4. Update ContentGroup association
-        if (dto.ContentGroupId.HasValue && dto.ContentGroupId.Value != Guid.Empty)
+        // 4. Update ContentGroup associations (via DbSet Add/RemoveRange, never mutating navigation collection)
+        HashSet<Guid> targetGroupIds = dto.ContentGroupIds
+            .Where(g => g != Guid.Empty)
+            .ToHashSet();
+
+        List<ContentGroupContentEntity> groupsToRemove = entity.ContentGroups
+            .Where(cg => !targetGroupIds.Contains(cg.ContentGroupId))
+            .ToList();
+
+        if (groupsToRemove.Count > 0)
         {
-            bool alreadyInTargetGroup = entity.ContentGroups.Any(cg => cg.ContentGroupId == dto.ContentGroupId.Value);
-            if (!alreadyInTargetGroup)
-            {
-                ContentGroupContentEntity? currentGroup = entity.ContentGroups
-                    .OrderBy(cg => cg.CreatedAtUtc)
-                    .ThenBy(cg => cg.ContentGroupId)
-                    .FirstOrDefault();
-
-                if (currentGroup != null)
-                {
-                    Context.ContentGroupContents.Remove(currentGroup);
-                }
-
-                int maxOrder = await Context.ContentGroupContents
-                    .Where(c => c.ContentGroupId == dto.ContentGroupId.Value)
-                    .Select(c => (int?)c.Order)
-                    .MaxAsync(ct) ?? -1;
-
-                Context.ContentGroupContents.Add(new ContentGroupContentEntity
-                {
-                    ContentGroupId = dto.ContentGroupId.Value,
-                    ContentId = entity.Id,
-                    Order = maxOrder + 1
-                });
-            }
+            Context.ContentGroupContents.RemoveRange(groupsToRemove);
         }
-        else if (entity.ContentGroups.Count > 0)
+
+        HashSet<Guid> existingGroupIds = entity.ContentGroups
+            .Select(cg => cg.ContentGroupId)
+            .ToHashSet();
+
+        foreach (Guid groupId in targetGroupIds.Where(g => !existingGroupIds.Contains(g)))
         {
-            Context.ContentGroupContents.RemoveRange(entity.ContentGroups);
+            int maxOrder = await Context.ContentGroupContents
+                .Where(c => c.ContentGroupId == groupId)
+                .Select(c => (int?)c.Order)
+                .MaxAsync(ct) ?? -1;
+
+            Context.ContentGroupContents.Add(new ContentGroupContentEntity
+            {
+                ContentGroupId = groupId,
+                ContentId = entity.Id,
+                Order = maxOrder + 1
+            });
         }
 
         await Context.SaveChangesAsync(ct);

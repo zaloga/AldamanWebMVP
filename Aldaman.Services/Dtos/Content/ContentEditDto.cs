@@ -22,9 +22,19 @@ public class ContentEditDto
     public List<ContentTranslationDto> Translations { get; set; } = new();
 
     /// <summary>
-    /// Content group (page) to which this content belongs when created or edited.
+    /// Content groups (pages) to which this content belongs when created or edited.
     /// </summary>
-    public Guid? ContentGroupId { get; set; }
+    public List<Guid> ContentGroupIds { get; set; } = new();
+
+    /// <summary>
+    /// Optional content group ID to return to after creating content from a specific page.
+    /// </summary>
+    public Guid? ReturnContentGroupId { get; set; }
+
+    /// <summary>
+    /// Summary of assigned content groups (pages) for display in details.
+    /// </summary>
+    public List<ContentPlacementSummaryDto> Placements { get; set; } = new();
 
     /// <summary>
     /// List of available content groups (pages) for selection.

@@ -68,9 +68,9 @@ public class ContentsController : BaseAdminController
             await ContentService.CreateContentAsync(model, cancellationToken);
             TempData.SetSuccessMessage(Localizer[UIResources.ContentCreatedSuccessfully].Value);
 
-            if (model.ContentGroupId.HasValue && model.ContentGroupId.Value != Guid.Empty)
+            if (model.ReturnContentGroupId.HasValue && model.ReturnContentGroupId.Value != Guid.Empty)
             {
-                return RedirectToAction("Update", "ContentGroups", new { id = model.ContentGroupId.Value });
+                return RedirectToAction("Update", "ContentGroups", new { id = model.ReturnContentGroupId.Value });
             }
 
             return RedirectToAction(nameof(Index));

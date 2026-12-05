@@ -211,6 +211,34 @@
                                 <span class="text-muted">@Localizer[UIResources.NotSet]</span>
                             }
                         </dd>
+
+                        <dt class="col-sm-6 text-muted small text-uppercase fw-bold">@Localizer[UIResources.ContentGroups]</dt>
+                        <dd class="col-sm-6">
+                            @if (!Model.Placements.Any())
+                            {
+                                <span class="text-muted">@Localizer[UIResources.NotSet]</span>
+                            }
+                            else
+                            {
+                                <ol class="list-unstyled mb-0 small d-flex flex-column gap-1">
+                                    @foreach (var placement in Model.Placements)
+                                    {
+                                        <li class="d-flex align-items-center gap-2">
+                                            <partial name="_AdminStatusDot" model="new AdminStatusDotViewModel { IsDeleted = placement.IsDeleted, IsPublished = placement.IsPublished }" />
+                                            <partial name="_AdminOrderBadge" model="new AdminOrderBadgeViewModel { Order = placement.Order + 1, Tooltip = Localizer[UIResources.ContentOrderInPage].Value }" />
+                                            @if (placement.IsDeleted)
+                                            {
+                                                <span class="text-muted">@placement.Title</span>
+                                            }
+                                            else
+                                            {
+                                                <a asp-controller="ContentGroups" asp-action="Update" asp-route-id="@placement.ContentGroupId" class="text-decoration-none text-dark">@placement.Title</a>
+                                            }
+                                        </li>
+                                    }
+                                </ol>
+                            }
+                        </dd>
                     </dl>
 
                     <hr />

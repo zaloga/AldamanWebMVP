@@ -967,6 +967,9 @@
   <data name="AddExistingContent" xml:space="preserve">
     <value>Přidat existující obsah</value>
   </data>
+  <data name="AddToExistingContentGroup" xml:space="preserve">
+    <value>Přidat do existující stránky</value>
+  </data>
   <data name="Add" xml:space="preserve">
     <value>Přidat</value>
   </data>

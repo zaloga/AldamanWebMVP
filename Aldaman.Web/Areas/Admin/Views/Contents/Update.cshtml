@@ -16,6 +16,7 @@
         {
             <input type="hidden" asp-for="Id" />
         }
+        <input type="hidden" asp-for="ReturnContentGroupId" />
         <div asp-validation-summary="All" class="text-danger mb-3"></div>
 
         <div class="row">
@@ -87,6 +88,66 @@
                         </div>
                     </div>
                 </div>
+
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">@Localizer[UIResources.ContentGroups]</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex flex-wrap gap-2 mb-3">
+                            <button type="button" class="btn btn-outline-primary d-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#addContentGroupModal">
+                                <i class="bi bi-link-45deg"></i>
+                                @Localizer[UIResources.AddToExistingContentGroup]
+                            </button>
+                        </div>
+
+                        <div id="selectedContentGroupsContainer" class="list-group" data-remove-title="@Localizer[UIResources.Remove]">
+                            <div class="empty-groups-message text-muted text-center py-3 bg-light rounded border @(Model.ContentGroupIds.Any() ? "d-none" : "")">
+                                @Localizer[UIResources.None]
+                            </div>
+                            @{
+                                var placementsByGroupId = Model.Placements.ToDictionary(p => p.ContentGroupId);
+                                var optionsByGroupId = Model.AvailableContentGroups.ToDictionary(g => g.Id);
+                            }
+                            @foreach (var groupId in Model.ContentGroupIds.Distinct())
+                            {
+                                placementsByGroupId.TryGetValue(groupId, out var placement);
+                                optionsByGroupId.TryGetValue(groupId, out var option);
+                                if (placement == null && option == null)
+                                {
+                                    continue;
+                                }
+
+                                var title = placement?.Title ?? option?.Title ?? string.Empty;
+                                var slug = option?.Slug ?? string.Empty;
+                                var isPublished = placement?.IsPublished ?? option?.IsPublished ?? false;
+                                var isDeleted = placement?.IsDeleted ?? option?.IsDeleted ?? false;
+
+                                <div class="list-group-item d-flex justify-content-between align-items-center content-group-row p-2 mb-1 bg-white border rounded">
+                                    <div class="d-flex align-items-center gap-2 text-truncate me-2">
+                                        <partial name="_AdminStatusDot" model="new AdminStatusDotViewModel { IsDeleted = isDeleted, IsPublished = isPublished }" />
+                                        @if (placement != null)
+                                        {
+                                            <partial name="_AdminOrderBadge" model="new AdminOrderBadgeViewModel { Order = placement.Order + 1, Tooltip = Localizer[UIResources.ContentOrderInPage].Value }" />
+                                        }
+                                        <span class="fw-medium text-dark text-truncate">@title</span>
+                                        @if (!string.IsNullOrWhiteSpace(slug))
+                                        {
+                                            <span class="text-muted small font-monospace d-none d-md-inline">/@slug</span>
+                                        }
+                                    </div>
+                                    <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                                        <input type="hidden" name="ContentGroupIds" value="@groupId" />
+                                        <button type="button" class="btn btn-outline-danger btn-sm btn-remove-content-group" title="@Localizer[UIResources.Remove]">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                        <span asp-validation-for="ContentGroupIds" class="text-danger"></span>
+                    </div>
+                </div>
             </div>
 
             <div class="col-lg-4">
@@ -95,20 +156,6 @@
                         <h6 class="m-0 font-weight-bold text-primary">@Localizer[UIResources.ContentSettings]</h6>
                     </div>
                     <div class="card-body">
-                        <div class="mb-3">
-                            <label asp-for="ContentGroupId" class="form-label d-block text-dark fw-bold">@Localizer[UIResources.ContentGroup]</label>
-                            <select asp-for="ContentGroupId" class="form-select">
-                                <option value="">@Localizer[UIResources.SelectContentGroup]</option>
-                                @foreach (var groupItem in Model.AvailableContentGroups)
-                                {
-                                    <option value="@groupItem.Id">
-                                        @groupItem.Title (@groupItem.Slug)
-                                    </option>
-                                }
-                            </select>
-                            <span asp-validation-for="ContentGroupId" class="text-danger"></span>
-                        </div>
-
                         <div class="mb-3">
                             <label class="form-label d-block text-dark fw-bold">@Localizer[UIResources.Type]</label>
                             <div class="btn-group w-100" role="group" aria-label="Content Type Selector">
@@ -170,9 +217,9 @@
 
                         <div class="d-grid">
                             <button type="submit" class="btn btn-success btn-block mb-2">@(isCreate ? Localizer[UIResources.Create] : Localizer[UIResources.Save])</button>
-                            @if (Model.ContentGroupId.HasValue && Model.ContentGroupId.Value != Guid.Empty)
+                            @if (Model.ReturnContentGroupId.HasValue && Model.ReturnContentGroupId.Value != Guid.Empty)
                             {
-                                <a asp-controller="ContentGroups" asp-action="Update" asp-route-id="@Model.ContentGroupId" class="btn btn-outline-secondary btn-block">@Localizer[UIResources.Back]</a>
+                                <a asp-controller="ContentGroups" asp-action="Update" asp-route-id="@Model.ReturnContentGroupId" class="btn btn-outline-secondary btn-block">@Localizer[UIResources.Back]</a>
                             }
                             else
                             {
@@ -184,6 +231,97 @@
             </div>
         </div>
     </form>
+
+    <!-- Modal for adding content to a page -->
+    <div class="modal fade" id="addContentGroupModal" tabindex="-1" data-bs-focus="false" aria-labelledby="addContentGroupModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="addContentGroupModalLabel">@Localizer[UIResources.AddToExistingContentGroup]</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@Localizer[UIResources.Cancel]"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="modalContentGroupDropdownBtn" class="form-label fw-medium">@Localizer[UIResources.ContentGroup]</label>
+                        <select id="modalContentGroupSelect" class="d-none" aria-hidden="true" tabindex="-1">
+                            <option value="">@Localizer[UIResources.SelectContentGroup]</option>
+                            @foreach (var groupItem in Model.AvailableContentGroups)
+                            {
+                                string statusClass;
+                                string statusText;
+                                if (groupItem.IsDeleted)
+                                {
+                                    statusClass = "bg-danger";
+                                    statusText = Localizer[UIResources.Deleted].Value;
+                                }
+                                else if (groupItem.IsPublished)
+                                {
+                                    statusClass = "bg-success";
+                                    statusText = Localizer[UIResources.Published].Value;
+                                }
+                                else
+                                {
+                                    statusClass = "bg-warning";
+                                    statusText = Localizer[UIResources.Draft].Value;
+                                }
+                                <option value="@groupItem.Id"
+                                        data-title="@groupItem.Title"
+                                        data-slug="@groupItem.Slug"
+                                        data-status-class="@statusClass"
+                                        data-status-text="@statusText">
+                                    @groupItem.Title (@groupItem.Slug)
+                                </option>
+                            }
+                        </select>
+                        <div class="dropdown" id="modalContentGroupDropdown">
+                            <button type="button"
+                                    id="modalContentGroupDropdownBtn"
+                                    class="form-select text-start d-flex align-items-center"
+                                    data-bs-toggle="dropdown"
+                                    aria-expanded="false"
+                                    data-placeholder="@Localizer[UIResources.SelectContentGroup]">
+                                <span class="d-flex align-items-center gap-2 text-truncate modal-group-selected-label">
+                                    <span class="text-muted">@Localizer[UIResources.SelectContentGroup]</span>
+                                </span>
+                            </button>
+                            <div class="invalid-feedback">
+                                @Localizer[UIResources.SelectContentGroup]
+                            </div>
+                            <ul class="dropdown-menu w-100 shadow-sm overflow-auto" style="max-height: 260px;" aria-labelledby="modalContentGroupDropdownBtn">
+                                <li>
+                                    <button type="button" class="dropdown-item text-muted modal-group-option" data-value="">
+                                        @Localizer[UIResources.SelectContentGroup]
+                                    </button>
+                                </li>
+                                @foreach (var groupItem in Model.AvailableContentGroups)
+                                {
+                                    <li>
+                                        <button type="button"
+                                                class="dropdown-item d-flex align-items-center gap-2 modal-group-option"
+                                                data-value="@groupItem.Id">
+                                            <partial name="_AdminStatusDot" model="new AdminStatusDotViewModel { IsDeleted = groupItem.IsDeleted, IsPublished = groupItem.IsPublished }" />
+                                            <span class="text-truncate">@groupItem.Title</span>
+                                            @if (!string.IsNullOrWhiteSpace(groupItem.Slug))
+                                            {
+                                                <span class="text-muted small font-monospace text-truncate">/@groupItem.Slug</span>
+                                            }
+                                        </button>
+                                    </li>
+                                }
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@Localizer[UIResources.Cancel]</button>
+                    <button type="button" id="modalBtnConfirmAddGroup" class="btn btn-primary d-flex align-items-center gap-1">
+                        <i class="bi bi-plus-lg"></i>
+                        @Localizer[UIResources.Add]
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
 
 @section Scripts {
@@ -191,6 +329,7 @@
     <script src="~/lib/quill/quill.js"></script>
     <script src="~/js/admin-quill.js" asp-append-version="true"></script>
     <script src="~/js/admin-slug.js" asp-append-version="true"></script>
+    <script src="~/js/admin-content-pages.js" asp-append-version="true"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             const postRadio = document.getElementById('contentTypePost');
