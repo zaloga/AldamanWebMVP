@@ -12,7 +12,8 @@
     "copy:bootstrap-icons": "npx shx mkdir -p wwwroot/lib/bootstrap-icons && npx shx cp -r node_modules/bootstrap-icons/font wwwroot/lib/bootstrap-icons/",
     "copy:sweetalert2": "npx shx mkdir -p wwwroot/lib/sweetalert2 && npx shx cp node_modules/sweetalert2/dist/sweetalert2.all.min.js wwwroot/lib/sweetalert2/",
     "copy:glightbox": "npx shx mkdir -p wwwroot/lib/glightbox && npx shx cp node_modules/glightbox/dist/js/glightbox.min.js wwwroot/lib/glightbox/ && npx shx cp node_modules/glightbox/dist/css/glightbox.min.css wwwroot/lib/glightbox/",
-    "build": "npm run copy:quill && npm run copy:bootstrap-icons && npm run copy:sweetalert2 && npm run copy:glightbox && npm run build:web && npm run build:js"
+    "copy:flatpickr": "npx shx mkdir -p wwwroot/lib/flatpickr/l10n && npx shx cp node_modules/flatpickr/dist/flatpickr.min.js wwwroot/lib/flatpickr/ && npx shx cp node_modules/flatpickr/dist/flatpickr.min.css wwwroot/lib/flatpickr/ && npx shx cp node_modules/flatpickr/dist/l10n/cs.js wwwroot/lib/flatpickr/l10n/",
+    "build": "npm run copy:quill && npm run copy:bootstrap-icons && npm run copy:sweetalert2 && npm run copy:glightbox && npm run copy:flatpickr && npm run build:web && npm run build:js"
   },
   "keywords": [],
   "author": "",
@@ -27,6 +28,7 @@
     "tailwindcss": "^4.2.2"
   },
   "dependencies": {
+    "flatpickr": "^4.6.13",
     "glightbox": "^3.3.1",
     "quill": "^2.0.3",
     "sweetalert2": "^11.17.2"

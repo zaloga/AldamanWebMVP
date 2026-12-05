@@ -176,7 +176,7 @@
                         <div class="mb-3">
                             <div class="conditional-post-field" data-type-conditional="post">
                                 <label asp-for="PublishedAtUtc" class="form-label fw-medium">@Localizer[UIResources.PublicationDate]</label>
-                                <input asp-for="PublishedAtUtc" class="form-control" type="datetime-local" />
+                                <input asp-for="PublishedAtUtc" asp-format="@($"{{0:{FormatConstants.DateTimeHtmlInput}}}")" class="form-control js-datetime-picker" type="text" />
                                 <span asp-validation-for="PublishedAtUtc" class="text-danger"></span>
                                 <small class="text-muted">@Localizer[UIResources.PublishDateInfo]</small>
                             </div>
