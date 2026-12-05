@@ -70,7 +70,7 @@ public sealed class ContentService : IContentService
     {
         IQueryable<ContentEntity> dbQuery = filterDeleted
             ? Context.Contents.IgnoreQueryFilters().AsNoTracking().Where(p => p.IsDeleted)
-            : Context.Contents.AsNoTracking();
+            : Context.Contents.IgnoreQueryFilters().AsNoTracking().Where(p => !p.IsDeleted);
 
         // Filtering
         if (!string.IsNullOrWhiteSpace(query.SearchTerm))
@@ -97,6 +97,9 @@ public sealed class ContentService : IContentService
             SortByConstants.DisplayMode => query.SortDescending
                 ? dbQuery.OrderByDescending(p => p.ContentType)
                 : dbQuery.OrderBy(p => p.ContentType),
+            SortByConstants.Locations => query.SortDescending
+                ? dbQuery.OrderByDescending(p => p.ContentGroups.Count()).ThenByDescending(p => p.ContentGroups.Min(cg => (int?)cg.Order) ?? int.MaxValue)
+                : dbQuery.OrderBy(p => p.ContentGroups.Count()).ThenBy(p => p.ContentGroups.Min(cg => (int?)cg.Order) ?? int.MaxValue),
             SortByConstants.CreatedAt => query.SortDescending
                 ? dbQuery.OrderByDescending(p => p.CreatedAtUtc)
                 : dbQuery.OrderBy(p => p.CreatedAtUtc),
@@ -158,7 +161,21 @@ public sealed class ContentService : IContentService
                     .Select(t => new { t.Title, t.Slug, t.Perex, t.DisplayExpanded })
                     .FirstOrDefault(),
                 CoverImageRelativePath = p.CoverMediaAsset != null ? p.CoverMediaAsset.RelativePath : null,
-                MaxTranslationUpdatedAtUtc = p.Translations.Max(t => (DateTime?)t.UpdatedAtUtc)
+                MaxTranslationUpdatedAtUtc = p.Translations.Max(t => (DateTime?)t.UpdatedAtUtc),
+                Placements = p.ContentGroups
+                    .OrderBy(cg => cg.Order)
+                    .Select(cg => new
+                    {
+                        cg.ContentGroupId,
+                        cg.Order,
+                        cg.ContentGroup.IsPublished,
+                        cg.ContentGroup.IsDeleted,
+                        Title = cg.ContentGroup.Translations
+                            .OrderByDescending(t => culture == null || t.CultureCode == culture)
+                            .Select(t => t.Title)
+                            .FirstOrDefault()
+                    })
+                    .ToList()
             })
             .Select(x => new ContentListItemDto
             {
@@ -177,7 +194,15 @@ public sealed class ContentService : IContentService
                         ? x.MaxTranslationUpdatedAtUtc
                         : x.Content.UpdatedAtUtc),
                 CreatedAtUtc = x.Content.CreatedAtUtc,
-                DeletedAtUtc = x.Content.DeletedAtUtc
+                DeletedAtUtc = x.Content.DeletedAtUtc,
+                Placements = x.Placements.Select(pl => new ContentPlacementSummaryDto
+                {
+                    ContentGroupId = pl.ContentGroupId,
+                    Title = pl.Title ?? string.Empty,
+                    Order = pl.Order,
+                    IsPublished = pl.IsPublished,
+                    IsDeleted = pl.IsDeleted
+                }).ToList()
             })
             .ToListAsync(ct);
 

@@ -32,6 +32,7 @@
             <thead>
                 <tr>
                     <th sort-by="@SortByConstants.Title" default-descending="false" class="ps-4 py-3 text-uppercase small fw-bold text-muted">@Localizer[UIResources.TitleAndPerex]</th>
+                    <th sort-by="@SortByConstants.Locations" default-descending="true" class="py-3 text-uppercase small fw-bold text-muted">@Localizer[UIResources.Locations]</th>
                     <th class="py-3 text-uppercase small fw-bold text-muted">@Localizer[UIResources.CoverImage]</th>
                     <th sort-by="@SortByConstants.DisplayMode" default-descending="false" class="py-3 text-uppercase small fw-bold text-muted text-center">@Localizer[UIResources.DisplayMode]</th>
                     <th sort-by="@SortByConstants.Status" default-descending="true" class="py-3 text-uppercase small fw-bold text-muted">@Localizer[UIResources.Status]</th>
@@ -42,7 +43,7 @@
                 @if (!Model.Items.Any())
                 {
                     <tr>
-                        <td colspan="5" class="text-center py-5 text-muted">@Localizer[UIResources.NoItemsFound]</td>
+                        <td colspan="6" class="text-center py-5 text-muted">@Localizer[UIResources.NoItemsFound]</td>
                     </tr>
                 }
                 @foreach (var item in Model.Items)
@@ -57,6 +58,32 @@
                             @if (!string.IsNullOrWhiteSpace(item.Perex))
                             {
                                 <div class="small text-muted text-truncate mt-2" style="max-width: 300px;">@item.Perex</div>
+                            }
+                        </td>
+                        <td class="py-3">
+                            @if (!item.Placements.Any())
+                            {
+                                <span class="text-muted small">@Localizer[UIResources.None]</span>
+                            }
+                            else
+                            {
+                                <ol class="list-unstyled mb-0 small d-flex flex-column gap-1">
+                                    @foreach (var placement in item.Placements)
+                                    {
+                                        <li class="d-flex align-items-center gap-2">
+                                            <partial name="_AdminStatusDot" model="new AdminStatusDotViewModel { IsDeleted = placement.IsDeleted, IsPublished = placement.IsPublished }" />
+                                            <partial name="_AdminOrderBadge" model="new AdminOrderBadgeViewModel { Order = placement.Order + 1, Tooltip = Localizer[UIResources.ContentOrderInPage].Value }" />
+                                            @if (Model.IsDeleted || placement.IsDeleted)
+                                            {
+                                                <span class="text-muted">@placement.Title</span>
+                                            }
+                                            else
+                                            {
+                                                <a asp-controller="ContentGroups" asp-action="Update" asp-route-id="@placement.ContentGroupId" class="text-decoration-none text-dark">@placement.Title</a>
+                                            }
+                                        </li>
+                                    }
+                                </ol>
                             }
                         </td>
                         <td class="py-3">
