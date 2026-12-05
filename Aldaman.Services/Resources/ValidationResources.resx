@@ -115,4 +115,10 @@
   <data name="OnlyOneContentGroupAllowedOnHomePage" xml:space="preserve">
     <value>Na hlavní stránce může být umístěna maximálně jedna stránka.</value>
   </data>
+  <data name="InvalidPlacementLocation" xml:space="preserve">
+    <value>Neplatné umístění skupiny obsahu.</value>
+  </data>
+  <data name="DuplicatePlacementLocation" xml:space="preserve">
+    <value>Každé umístění může být vybráno nejvýše jednou.</value>
+  </data>
 </root>

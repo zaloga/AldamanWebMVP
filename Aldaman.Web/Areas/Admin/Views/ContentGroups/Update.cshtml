@@ -129,28 +129,40 @@
                     </div>
                     <div class="card-body">
                         <div class="mb-3">
-                            <label class="form-label d-block text-dark fw-bold">@Localizer[UIResources.Locations]</label>
-                            <div class="p-3 border rounded bg-light">
-                                @foreach (var value in Enum.GetValues<PlaceToShowEnum>().Where(v => v != PlaceToShowEnum.None))
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <label class="form-label mb-0 text-dark fw-bold">@Localizer[UIResources.Locations]</label>
+                                <span class="text-muted small fw-semibold">@Localizer[UIResources.Order]</span>
+                            </div>
+                            <div class="p-3 border rounded bg-light d-flex flex-column gap-2" id="placements-container">
+                                @for (int i = 0; i < Model.Placements.Count; i++)
                                 {
-                                    <div class="form-check mb-2">
-                                        <input class="form-check-input" type="checkbox" name="PlaceToShow" value="@value" id="loc-@value" @(Model.PlaceToShow.HasFlag(value) ? "checked" : "")>
-                                        <label class="form-check-label fw-medium" for="loc-@value">
-                                            @if (value == PlaceToShowEnum.HomePage) { <text>@Localizer[UIResources.HomePage]</text> }
-                                            else if (value == PlaceToShowEnum.TopNavigation) { <text>@Localizer[UIResources.TopNavigation]</text> }
-                                            else if (value == PlaceToShowEnum.Footer) { <text>@Localizer[UIResources.Footer]</text> }
-                                            else if (value == PlaceToShowEnum.Sidebar) { <text>@Localizer[UIResources.Sidebar]</text> }
-                                            else { @value }
-                                        </label>
+                                    var placement = Model.Placements[i];
+                                    var value = placement.PlaceToShow;
+                                    var checkId = $"loc-{value.ToString().ToLowerInvariant()}";
+                                    <div class="d-flex align-items-center justify-content-between gap-2 placement-row">
+                                        <input type="hidden" asp-for="Placements[i].PlaceToShow" />
+                                        <div class="form-check mb-0">
+                                            <input class="form-check-input placement-checkbox" type="checkbox" asp-for="Placements[i].IsSelected" id="@checkId" />
+                                            <label class="form-check-label fw-medium" for="@checkId">
+                                                @if (value == PlaceToShowEnum.HomePage) { <text>@Localizer[UIResources.HomePage]</text> }
+                                                else if (value == PlaceToShowEnum.TopNavigation) { <text>@Localizer[UIResources.TopNavigation]</text> }
+                                                else if (value == PlaceToShowEnum.Footer) { <text>@Localizer[UIResources.Footer]</text> }
+                                                else if (value == PlaceToShowEnum.Sidebar) { <text>@Localizer[UIResources.Sidebar]</text> }
+                                                else { @value }
+                                            </label>
+                                        </div>
+                                        <input type="number"
+                                               name="Placements[@i].Order"
+                                               value="@placement.Order"
+                                               class="form-control form-control-sm text-center placement-order-input"
+                                               style="width: 80px;"
+                                               aria-label="@Localizer[UIResources.Order]"
+                                               title="@Localizer[UIResources.Order]"
+                                               @(placement.IsSelected ? "" : "disabled") />
                                     </div>
                                 }
                             </div>
-                        </div>
-
-                        <div class="mb-3">
-                            <label asp-for="GroupOrder" class="form-label fw-bold text-dark">@Localizer[UIResources.GroupOrder]</label>
-                            <input asp-for="GroupOrder" class="form-control" type="number" />
-                            <span asp-validation-for="GroupOrder" class="text-danger"></span>
+                            <span asp-validation-for="Placements" class="text-danger small"></span>
                         </div>
 
                         <hr />

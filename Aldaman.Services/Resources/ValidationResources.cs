@@ -24,4 +24,6 @@ public sealed class ValidationResources
     public const string TargetWidthGreaterThanZero = nameof(TargetWidthGreaterThanZero);
     public const string TargetHeightGreaterThanZero = nameof(TargetHeightGreaterThanZero);
     public const string OnlyOneContentGroupAllowedOnHomePage = nameof(OnlyOneContentGroupAllowedOnHomePage);
+    public const string InvalidPlacementLocation = nameof(InvalidPlacementLocation);
+    public const string DuplicatePlacementLocation = nameof(DuplicatePlacementLocation);
 }

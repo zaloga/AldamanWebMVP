@@ -1,4 +1,19 @@
 document.addEventListener('DOMContentLoaded', function () {
+    // Handler for placement location checkboxes -> enable/disable per-location Order input
+    const placementsContainer = document.getElementById('placements-container');
+    if (placementsContainer) {
+        placementsContainer.querySelectorAll('.placement-row').forEach(function (row) {
+            const checkbox = row.querySelector('.placement-checkbox');
+            const orderInput = row.querySelector('.placement-order-input');
+            if (checkbox && orderInput) {
+                orderInput.disabled = !checkbox.checked;
+                checkbox.addEventListener('change', function () {
+                    orderInput.disabled = !checkbox.checked;
+                });
+            }
+        });
+    }
+
     // Handler for Unified Content selector in Content Groups
 
     const container = document.getElementById('selectedItemsContainer');

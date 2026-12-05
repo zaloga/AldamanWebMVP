@@ -69,7 +69,7 @@ public interface IContentGroupService
     Task<ContentGroupDetailDto?> GetHomePageContentGroupCachedAsync(string culture, CancellationToken ct = default);
 
     /// <summary>
-    /// Gets the content groups configured to display in the sidebar, ordered by GroupOrder.
+    /// Gets the content groups configured to display in the sidebar, ordered by their sidebar placement order.
     /// </summary>
     Task<IEnumerable<ContentGroupDetailDto>> GetSidebarContentGroupsCachedAsync(string culture, CancellationToken ct = default);
 

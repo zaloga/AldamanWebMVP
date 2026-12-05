@@ -1,5 +1,4 @@
 using Aldaman.Persistence.Entities;
-using Aldaman.Persistence.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -11,13 +10,11 @@ public class ContentGroupConfiguration : BaseEntityAuditableSoftDelConfiguration
     {
         base.Configure(builder);
 
-        builder.Property(x => x.PlaceToShow)
-            .IsRequired()
-            .HasDefaultValue(PlaceToShowEnum.None);
-
-        builder.Property(x => x.GroupOrder)
-            .IsRequired()
-            .HasDefaultValue(0);
+        // Relationship: One ContentGroup -> Many Placements
+        builder.HasMany(x => x.Placements)
+            .WithOne(x => x.ContentGroup)
+            .HasForeignKey(x => x.ContentGroupId)
+            .OnDelete(DeleteBehavior.Cascade);
 
         // Relationship: One ContentGroup -> Many Translations
         builder.HasMany(x => x.Translations)

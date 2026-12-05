@@ -137,32 +137,49 @@
 
                         <dt class="col-sm-6 text-muted small text-uppercase fw-bold">@Localizer[UIResources.Locations]</dt>
                         <dd class="col-sm-6">
-                            <div class="d-flex flex-wrap gap-1">
-                                @if (Model.PlaceToShow.HasFlag(PlaceToShowEnum.HomePage))
-                                {
-                                    <i class="bi bi-house-door" data-bs-toggle="tooltip" title="@Localizer[UIResources.HomePage]"></i>
-                                }
-                                @if (Model.PlaceToShow.HasFlag(PlaceToShowEnum.TopNavigation))
-                                {
-                                    <i class="bi bi-window-fullscreen" data-bs-toggle="tooltip" title="@Localizer[UIResources.TopNavigation]"></i>
-                                }
-                                @if (Model.PlaceToShow.HasFlag(PlaceToShowEnum.Footer))
-                                {
-                                    <i class="bi bi-window-fullscreen flip-y" data-bs-toggle="tooltip" title="@Localizer[UIResources.Footer]"></i>
-                                }
-                                @if (Model.PlaceToShow.HasFlag(PlaceToShowEnum.Sidebar))
-                                {
-                                    <i class="bi bi-layout-sidebar-inset-reverse" data-bs-toggle="tooltip" title="@Localizer[UIResources.Sidebar]"></i>
-                                }
-                                @if (Model.PlaceToShow == PlaceToShowEnum.None)
-                                {
-                                    <span class="text-muted">@Localizer[UIResources.NotSet]</span>
-                                }
-                            </div>
+                            @{
+                                var selectedPlacements = Model.Placements.Where(p => p.IsSelected).ToList();
+                            }
+                            @if (!selectedPlacements.Any())
+                            {
+                                <span class="text-muted">@Localizer[UIResources.NotSet]</span>
+                            }
+                            else
+                            {
+                                <div class="d-flex flex-column gap-1 small">
+                                    @foreach (var placement in selectedPlacements)
+                                    {
+                                        <span class="d-inline-flex align-items-center gap-1 text-nowrap">
+                                            @if (placement.PlaceToShow == PlaceToShowEnum.HomePage)
+                                            {
+                                                <i class="bi bi-house-door opacity-75"></i>
+                                                <span>@Localizer[UIResources.HomePage]</span>
+                                            }
+                                            else if (placement.PlaceToShow == PlaceToShowEnum.TopNavigation)
+                                            {
+                                                <i class="bi bi-window-fullscreen opacity-75"></i>
+                                                <span>@Localizer[UIResources.TopNavigation]</span>
+                                            }
+                                            else if (placement.PlaceToShow == PlaceToShowEnum.Footer)
+                                            {
+                                                <i class="bi bi-window-fullscreen flip-y opacity-75"></i>
+                                                <span>@Localizer[UIResources.Footer]</span>
+                                            }
+                                            else if (placement.PlaceToShow == PlaceToShowEnum.Sidebar)
+                                            {
+                                                <i class="bi bi-layout-sidebar-inset-reverse opacity-75"></i>
+                                                <span>@Localizer[UIResources.Sidebar]</span>
+                                            }
+                                            else
+                                            {
+                                                <span>@placement.PlaceToShow</span>
+                                            }
+                                            <span class="badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle" title="@Localizer[UIResources.Order]">@placement.Order</span>
+                                        </span>
+                                    }
+                                </div>
+                            }
                         </dd>
-
-                        <dt class="col-sm-6 text-muted small text-uppercase fw-bold">@Localizer[UIResources.GroupOrder]</dt>
-                        <dd class="col-sm-6 text-secondary fw-medium">@Model.GroupOrder</dd>
                     </dl>
 
                     <hr />

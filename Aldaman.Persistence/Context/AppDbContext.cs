@@ -10,6 +10,7 @@ public class AppDbContext : IdentityDbContext<AppUser, AppRole, Guid>
     public DbSet<ContentEntity> Contents { get; set; } = null!;
     public DbSet<ContentTranslationEntity> ContentTranslations { get; set; } = null!;
     public DbSet<ContentGroupEntity> ContentGroups { get; set; } = null!;
+    public DbSet<ContentGroupPlacementEntity> ContentGroupPlacements { get; set; } = null!;
     public DbSet<ContentGroupTranslationEntity> ContentGroupTranslations { get; set; } = null!;
     public DbSet<ContentGroupContentEntity> ContentGroupContents { get; set; } = null!;
     public DbSet<MediaAssetEntity> MediaAssets { get; set; } = null!;

@@ -317,20 +317,10 @@ namespace Aldaman.Persistence.Migrations
                     b.Property<Guid?>("DeletedByUserId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<int>("GroupOrder")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int")
-                        .HasDefaultValue(0);
-
                     b.Property<bool>("IsDeleted")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
-
-                    b.Property<int>("PlaceToShow")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int")
-                        .HasDefaultValue(0);
 
                     b.Property<DateTime?>("UpdatedAtUtc")
                         .HasColumnType("datetime2");
@@ -347,6 +337,49 @@ namespace Aldaman.Persistence.Migrations
                     b.HasIndex("UpdatedByUserId");
 
                     b.ToTable("ContentGroups");
+                });
+
+            modelBuilder.Entity("Aldaman.Persistence.Entities.ContentGroupPlacementEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ContentGroupId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Order")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.Property<int>("PlaceToShow")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("UpdatedByUserId");
+
+                    b.HasIndex("ContentGroupId", "PlaceToShow")
+                        .IsUnique();
+
+                    b.HasIndex("PlaceToShow", "Order");
+
+                    b.ToTable("ContentGroupPlacements");
                 });
 
             modelBuilder.Entity("Aldaman.Persistence.Entities.ContentGroupTranslationEntity", b =>
@@ -836,6 +869,31 @@ namespace Aldaman.Persistence.Migrations
                     b.Navigation("UpdatedByUser");
                 });
 
+            modelBuilder.Entity("Aldaman.Persistence.Entities.ContentGroupPlacementEntity", b =>
+                {
+                    b.HasOne("Aldaman.Persistence.Entities.ContentGroupEntity", "ContentGroup")
+                        .WithMany("Placements")
+                        .HasForeignKey("ContentGroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Aldaman.Persistence.Entities.AppUser", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Aldaman.Persistence.Entities.AppUser", "UpdatedByUser")
+                        .WithMany()
+                        .HasForeignKey("UpdatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("ContentGroup");
+
+                    b.Navigation("CreatedByUser");
+
+                    b.Navigation("UpdatedByUser");
+                });
+
             modelBuilder.Entity("Aldaman.Persistence.Entities.ContentGroupTranslationEntity", b =>
                 {
                     b.HasOne("Aldaman.Persistence.Entities.ContentGroupEntity", "ContentGroup")
@@ -995,6 +1053,8 @@ namespace Aldaman.Persistence.Migrations
             modelBuilder.Entity("Aldaman.Persistence.Entities.ContentGroupEntity", b =>
                 {
                     b.Navigation("Contents");
+
+                    b.Navigation("Placements");
 
                     b.Navigation("Translations");
                 });

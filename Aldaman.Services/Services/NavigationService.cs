@@ -51,7 +51,7 @@ public sealed class NavigationService : INavigationService
             result = await Context.ContentGroupContents
                 .AsNoTracking()
                 .Where(c => !c.ContentGroup.IsDeleted
-                    && c.ContentGroup.PlaceToShow.HasFlag(PlaceToShowEnum.HomePage)
+                    && c.ContentGroup.Placements.Any(p => p.PlaceToShow == PlaceToShowEnum.HomePage)
                     && !c.Content.IsDeleted
                     && c.Content.IsPublished)
                 .OrderBy(c => c.Order)
@@ -87,19 +87,18 @@ public sealed class NavigationService : INavigationService
 
         if (!Cache.TryGetValue(cacheKey, out IEnumerable<NavigationDto>? result) || result == null)
         {
-            result = await Context.ContentGroupTranslations
+            result = await Context.ContentGroupPlacements
                 .AsNoTracking()
-                .Where(t => t.CultureCode == culture
-                    && t.Title != ""
-                    && t.Slug != ""
-                    && t.ContentGroup.PlaceToShow.HasFlag(placeToShow))
-                .OrderBy(t => t.ContentGroup.GroupOrder)
-                .Select(t => new NavigationDto
-                {
-                    Title = t.Title,
-                    Slug = t.Slug,
-                    Order = t.ContentGroup.GroupOrder
-                })
+                .Where(p => p.PlaceToShow == placeToShow && !p.ContentGroup.IsDeleted)
+                .OrderBy(p => p.Order)
+                .SelectMany(p => p.ContentGroup.Translations
+                    .Where(t => t.CultureCode == culture && t.Title != "" && t.Slug != "")
+                    .Select(t => new NavigationDto
+                    {
+                        Title = t.Title,
+                        Slug = t.Slug,
+                        Order = p.Order
+                    }))
                 .ToListAsync(ct);
 
             Cache.Set(cacheKey, result, CacheOptions);

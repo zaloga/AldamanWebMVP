@@ -115,4 +115,10 @@
   <data name="OnlyOneContentGroupAllowedOnHomePage" xml:space="preserve">
     <value>Only one page can be displayed on the Home Page.</value>
   </data>
+  <data name="InvalidPlacementLocation" xml:space="preserve">
+    <value>Invalid content group location.</value>
+  </data>
+  <data name="DuplicatePlacementLocation" xml:space="preserve">
+    <value>Each location can be selected at most once.</value>
+  </data>
 </root>

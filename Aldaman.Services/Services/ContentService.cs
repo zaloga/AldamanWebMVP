@@ -104,8 +104,8 @@ public sealed class ContentService : IContentService
                 ? dbQuery.OrderByDescending(p => p.PublishedAtUtc)
                 : dbQuery.OrderBy(p => p.PublishedAtUtc),
             SortByConstants.GroupOrder => query.SortDescending
-                ? dbQuery.OrderByDescending(p => p.ContentGroups.Select(cg => (int?)cg.ContentGroup.GroupOrder).FirstOrDefault() ?? int.MaxValue)
-                : dbQuery.OrderBy(p => p.ContentGroups.Select(cg => (int?)cg.ContentGroup.GroupOrder).FirstOrDefault() ?? int.MaxValue),
+                ? dbQuery.OrderByDescending(p => p.ContentGroups.SelectMany(cg => cg.ContentGroup.Placements).Min(pl => (int?)pl.Order) ?? int.MaxValue)
+                : dbQuery.OrderBy(p => p.ContentGroups.SelectMany(cg => cg.ContentGroup.Placements).Min(pl => (int?)pl.Order) ?? int.MaxValue),
             SortByConstants.DeletedAt => query.SortDescending
                 ? dbQuery.OrderByDescending(p => p.DeletedAtUtc)
                 : dbQuery.OrderBy(p => p.DeletedAtUtc),
@@ -114,10 +114,10 @@ public sealed class ContentService : IContentService
                 : dbQuery.OrderByDescending(p => p.CreatedAtUtc)
         };
 
-        // Secondary sort: GroupOrder asc (if not already primary)
+        // Secondary sort: minimum placement Order asc (if not already primary)
         if (query.SortBy != SortByConstants.GroupOrder && query.SortBy != SortByConstants.Status)
         {
-            orderedQuery = orderedQuery.ThenBy(p => p.ContentGroups.Select(cg => (int?)cg.ContentGroup.GroupOrder).FirstOrDefault() ?? int.MaxValue);
+            orderedQuery = orderedQuery.ThenBy(p => p.ContentGroups.SelectMany(cg => cg.ContentGroup.Placements).Min(pl => (int?)pl.Order) ?? int.MaxValue);
         }
 
         // Date fallback desc
@@ -296,7 +296,6 @@ public sealed class ContentService : IContentService
     {
         dto.AvailableContentGroups = await Context.ContentGroups
             .AsNoTracking()
-            .OrderBy(g => g.GroupOrder)
             .Select(g => new
             {
                 g.Id,
@@ -305,6 +304,7 @@ public sealed class ContentService : IContentService
                     .Select(t => new { t.Title, t.Slug })
                     .FirstOrDefault()
             })
+            .OrderBy(x => x.Translation != null ? x.Translation.Title : string.Empty)
             .Select(x => new ContentGroupItemOptionDto
             {
                 Id = x.Id,

@@ -1,5 +1,3 @@
-using Aldaman.Persistence.Enums;
-
 namespace Aldaman.Services.Dtos.ContentGroup;
 
 /// <summary>
@@ -10,7 +8,5 @@ public class ContentGroupDetailDto
     public Guid Id { get; set; }
     public string Title { get; set; } = string.Empty;
     public string Slug { get; set; } = string.Empty;
-    public PlaceToShowEnum PlaceToShow { get; set; }
-    public int GroupOrder { get; set; }
     public List<ContentGroupDetailItemDto> Items { get; set; } = new();
 }

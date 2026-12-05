@@ -1,4 +1,5 @@
 ﻿using Aldaman.Persistence.Entities;
+using Aldaman.Persistence.Enums;
 using Aldaman.Services.Dtos.ContentGroup;
 using Aldaman.Services.Resources;
 using FluentValidation;
@@ -41,5 +42,32 @@ public class ContentGroupEditDtoValidator : AbstractValidator<ContentGroupEditDt
     public ContentGroupEditDtoValidator(IStringLocalizer<ValidationResources> localizer)
     {
         RuleForEach(x => x.Translations).SetValidator(new ContentGroupTranslationDtoValidator(localizer));
+
+        RuleForEach(x => x.Placements)
+            .Must(p => !p.IsSelected || (Enum.IsDefined(p.PlaceToShow) && p.PlaceToShow != PlaceToShowEnum.None))
+            .WithMessage(localizer[ValidationResources.InvalidPlacementLocation]);
+
+        RuleFor(x => x.Placements)
+            .Must(HaveUniqueSelectedLocations)
+            .WithMessage(localizer[ValidationResources.DuplicatePlacementLocation]);
+    }
+
+    private static bool HaveUniqueSelectedLocations(List<ContentGroupPlacementDto>? placements)
+    {
+        if (placements == null || placements.Count == 0)
+        {
+            return true;
+        }
+
+        HashSet<PlaceToShowEnum> seen = [];
+        foreach (ContentGroupPlacementDto placement in placements)
+        {
+            if (placement.IsSelected && !seen.Add(placement.PlaceToShow))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

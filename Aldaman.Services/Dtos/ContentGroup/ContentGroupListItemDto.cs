@@ -1,5 +1,3 @@
-using Aldaman.Persistence.Enums;
-
 namespace Aldaman.Services.Dtos.ContentGroup;
 
 /// <summary>
@@ -11,8 +9,7 @@ public class ContentGroupListItemDto
 
     public string Title { get; set; } = string.Empty;
     public string Slug { get; set; } = string.Empty;
-    public PlaceToShowEnum PlaceToShow { get; set; }
-    public int GroupOrder { get; set; }
+    public List<ContentGroupPlacementDto> Placements { get; set; } = new();
     public DateTime? UpdatedAtUtc { get; set; }
     public DateTime CreatedAtUtc { get; set; }
     public DateTime? DeletedAtUtc { get; set; }

@@ -21,6 +21,11 @@ namespace Aldaman.Services.Services;
 
 public sealed class ContentGroupService : IContentGroupService
 {
+    private static readonly PlaceToShowEnum[] AllPlacementLocations = Enum
+        .GetValues<PlaceToShowEnum>()
+        .Where(v => v != PlaceToShowEnum.None)
+        .ToArray();
+
     private static CancellationTokenSource _contentGroupCacheTokenSource = new();
 
     private AppDbContext Context { get; }
@@ -89,8 +94,8 @@ public sealed class ContentGroupService : IContentGroupService
                 ? dbQuery.OrderByDescending(p => p.Translations.Where(t => culture == null || t.CultureCode == culture).Select(t => t.Title).FirstOrDefault())
                 : dbQuery.OrderBy(p => p.Translations.Where(t => culture == null || t.CultureCode == culture).Select(t => t.Title).FirstOrDefault()),
             SortByConstants.Locations => query.SortDescending
-                ? dbQuery.OrderByDescending(p => p.PlaceToShow)
-                : dbQuery.OrderBy(p => p.PlaceToShow),
+                ? dbQuery.OrderByDescending(p => p.Placements.Count()).ThenByDescending(p => p.Placements.Min(pl => (int?)pl.PlaceToShow) ?? int.MaxValue)
+                : dbQuery.OrderBy(p => p.Placements.Count()).ThenBy(p => p.Placements.Min(pl => (int?)pl.PlaceToShow) ?? int.MaxValue),
             SortByConstants.Contents => query.SortDescending
                 ? dbQuery.OrderByDescending(p => p.Contents.Count())
                 : dbQuery.OrderBy(p => p.Contents.Count()),
@@ -98,8 +103,8 @@ public sealed class ContentGroupService : IContentGroupService
                 ? dbQuery.OrderByDescending(p => p.CreatedAtUtc)
                 : dbQuery.OrderBy(p => p.CreatedAtUtc),
             SortByConstants.GroupOrder or SortByConstants.PageOrder => query.SortDescending
-                ? dbQuery.OrderByDescending(p => p.GroupOrder)
-                : dbQuery.OrderBy(p => p.GroupOrder),
+                ? dbQuery.OrderByDescending(p => p.Placements.Min(pl => (int?)pl.Order) ?? int.MaxValue)
+                : dbQuery.OrderBy(p => p.Placements.Min(pl => (int?)pl.Order) ?? int.MaxValue),
             SortByConstants.DeletedAt => query.SortDescending
                 ? dbQuery.OrderByDescending(p => p.DeletedAtUtc)
                 : dbQuery.OrderBy(p => p.DeletedAtUtc),
@@ -110,10 +115,10 @@ public sealed class ContentGroupService : IContentGroupService
                     : dbQuery.OrderBy(p => p.CreatedAtUtc).ThenBy(p => p.UpdatedAtUtc))
         };
 
-        // Secondary sort: GroupOrder asc (if not already primary)
+        // Secondary sort: minimum placement Order asc (if not already primary)
         if (query.SortBy != SortByConstants.GroupOrder && query.SortBy != SortByConstants.PageOrder && query.SortBy != SortByConstants.Status)
         {
-            orderedQuery = orderedQuery.ThenBy(p => p.GroupOrder);
+            orderedQuery = orderedQuery.ThenBy(p => p.Placements.Min(pl => (int?)pl.Order) ?? int.MaxValue);
         }
 
         // Date fallback desc
@@ -149,6 +154,15 @@ public sealed class ContentGroupService : IContentGroupService
                     .Select(t => new { t.Title, t.Slug })
                     .FirstOrDefault(),
                 MaxTranslationUpdatedAtUtc = p.Translations.Max(t => (DateTime?)t.UpdatedAtUtc),
+                Placements = p.Placements
+                    .OrderBy(pl => pl.PlaceToShow)
+                    .Select(pl => new ContentGroupPlacementDto
+                    {
+                        PlaceToShow = pl.PlaceToShow,
+                        IsSelected = true,
+                        Order = pl.Order
+                    })
+                    .ToList(),
                 Contents = p.Contents
                     .OrderBy(c => c.Order)
                     .Select(c => new
@@ -169,8 +183,7 @@ public sealed class ContentGroupService : IContentGroupService
                 Id = x.Group.Id,
                 Title = x.Translation != null ? x.Translation.Title : string.Empty,
                 Slug = x.Translation != null ? x.Translation.Slug : string.Empty,
-                PlaceToShow = x.Group.PlaceToShow,
-                GroupOrder = x.Group.GroupOrder,
+                Placements = x.Placements,
                 UpdatedAtUtc = x.Group.UpdatedAtUtc == null
                     ? x.MaxTranslationUpdatedAtUtc
                     : (x.MaxTranslationUpdatedAtUtc > x.Group.UpdatedAtUtc
@@ -211,10 +224,14 @@ public sealed class ContentGroupService : IContentGroupService
             .Select(p => new
             {
                 p.Id,
-                p.PlaceToShow,
-                p.GroupOrder,
                 p.IsDeleted,
                 p.DeletedAtUtc,
+                Placements = p.Placements.Select(pl => new ContentGroupPlacementDto
+                {
+                    PlaceToShow = pl.PlaceToShow,
+                    IsSelected = true,
+                    Order = pl.Order
+                }).ToList(),
                 Translations = p.Translations.Select(t => new
                 {
                     t.CultureCode,
@@ -244,10 +261,9 @@ public sealed class ContentGroupService : IContentGroupService
         var dto = new ContentGroupEditDto
         {
             Id = group.Id,
-            PlaceToShow = group.PlaceToShow,
-            GroupOrder = group.GroupOrder,
             IsDeleted = group.IsDeleted,
             DeletedAtUtc = group.DeletedAtUtc,
+            Placements = BuildPlacementsDtoList(group.Placements),
             Translations = Localization.SupportedCultures.Select(c =>
             {
                 var translation = group.Translations.FirstOrDefault(t => t.CultureCode == c);
@@ -279,6 +295,7 @@ public sealed class ContentGroupService : IContentGroupService
     {
         var dto = new ContentGroupEditDto
         {
+            Placements = BuildPlacementsDtoList(null),
             Translations = Localization.SupportedCultures.Select(c => new ContentGroupTranslationDto
             {
                 CultureCode = c
@@ -292,6 +309,8 @@ public sealed class ContentGroupService : IContentGroupService
 
     public async Task PopulateAvailableOptionsAsync(ContentGroupEditDto dto, string? culture = null, CancellationToken ct = default)
     {
+        dto.Placements = BuildPlacementsDtoList(dto.Placements);
+
         dto.AvailableContents = await Context.Contents
             .AsNoTracking()
             .OrderByDescending(p => p.CreatedAtUtc)
@@ -314,10 +333,14 @@ public sealed class ContentGroupService : IContentGroupService
 
     public async Task CreateContentGroupAsync(ContentGroupEditDto dto, CancellationToken ct = default)
     {
-        if (dto.PlaceToShow.HasFlag(PlaceToShowEnum.HomePage))
+        List<ContentGroupPlacementDto> selectedPlacements = (dto.Placements ?? [])
+            .Where(p => p.IsSelected && p.PlaceToShow != PlaceToShowEnum.None)
+            .ToList();
+
+        if (selectedPlacements.Any(p => p.PlaceToShow == PlaceToShowEnum.HomePage))
         {
-            bool hasOtherHomePageGroup = await Context.ContentGroups
-                .AnyAsync(g => g.PlaceToShow.HasFlag(PlaceToShowEnum.HomePage), ct);
+            bool hasOtherHomePageGroup = await Context.ContentGroupPlacements
+                .AnyAsync(p => p.PlaceToShow == PlaceToShowEnum.HomePage && !p.ContentGroup.IsDeleted, ct);
 
             if (hasOtherHomePageGroup)
             {
@@ -325,11 +348,17 @@ public sealed class ContentGroupService : IContentGroupService
             }
         }
 
-        var group = new ContentGroupEntity
+        var group = new ContentGroupEntity();
+
+        foreach (ContentGroupPlacementDto placementDto in selectedPlacements)
         {
-            PlaceToShow = dto.PlaceToShow,
-            GroupOrder = dto.GroupOrder
-        };
+            group.Placements.Add(new ContentGroupPlacementEntity
+            {
+                ContentGroupId = group.Id,
+                PlaceToShow = placementDto.PlaceToShow,
+                Order = placementDto.Order
+            });
+        }
 
         foreach (var translationDto in dto.Translations)
         {
@@ -374,6 +403,7 @@ public sealed class ContentGroupService : IContentGroupService
     {
         var group = await Context.ContentGroups
             .IgnoreQueryFilters()
+            .Include(p => p.Placements)
             .Include(p => p.Translations)
             .Include(p => p.Contents)
             .AsSplitQuery()
@@ -384,10 +414,14 @@ public sealed class ContentGroupService : IContentGroupService
             throw new KeyNotFoundException($"Content group with ID {id} not found.");
         }
 
-        if (dto.PlaceToShow.HasFlag(PlaceToShowEnum.HomePage))
+        List<ContentGroupPlacementDto> selectedPlacements = (dto.Placements ?? [])
+            .Where(p => p.IsSelected && p.PlaceToShow != PlaceToShowEnum.None)
+            .ToList();
+
+        if (!group.IsDeleted && selectedPlacements.Any(p => p.PlaceToShow == PlaceToShowEnum.HomePage))
         {
-            bool hasOtherHomePageGroup = await Context.ContentGroups
-                .AnyAsync(g => g.Id != id && g.PlaceToShow.HasFlag(PlaceToShowEnum.HomePage), ct);
+            bool hasOtherHomePageGroup = await Context.ContentGroupPlacements
+                .AnyAsync(p => p.ContentGroupId != id && p.PlaceToShow == PlaceToShowEnum.HomePage && !p.ContentGroup.IsDeleted, ct);
 
             if (hasOtherHomePageGroup)
             {
@@ -395,8 +429,37 @@ public sealed class ContentGroupService : IContentGroupService
             }
         }
 
-        group.PlaceToShow = dto.PlaceToShow;
-        group.GroupOrder = dto.GroupOrder;
+        // Process Placements via DbSet
+        HashSet<PlaceToShowEnum> selectedLocations = selectedPlacements.Select(p => p.PlaceToShow).ToHashSet();
+
+        List<ContentGroupPlacementEntity> placementsToRemove = group.Placements
+            .Where(p => !selectedLocations.Contains(p.PlaceToShow))
+            .ToList();
+
+        if (placementsToRemove.Count > 0)
+        {
+            Context.ContentGroupPlacements.RemoveRange(placementsToRemove);
+        }
+
+        foreach (ContentGroupPlacementDto placementDto in selectedPlacements)
+        {
+            ContentGroupPlacementEntity? existingPlacement = group.Placements
+                .FirstOrDefault(p => p.PlaceToShow == placementDto.PlaceToShow);
+
+            if (existingPlacement != null)
+            {
+                existingPlacement.Order = placementDto.Order;
+            }
+            else
+            {
+                Context.ContentGroupPlacements.Add(new ContentGroupPlacementEntity
+                {
+                    ContentGroupId = group.Id,
+                    PlaceToShow = placementDto.PlaceToShow,
+                    Order = placementDto.Order
+                });
+            }
+        }
 
         // Process Translations
         var currentTranslations = group.Translations.ToDictionary(t => t.CultureCode);
@@ -485,9 +548,24 @@ public sealed class ContentGroupService : IContentGroupService
 
     public async Task RestoreContentGroupAsync(Guid id, CancellationToken ct = default)
     {
-        var group = await Context.ContentGroups.IgnoreQueryFilters().FirstOrDefaultAsync(p => p.Id == id, ct);
+        var group = await Context.ContentGroups
+            .IgnoreQueryFilters()
+            .Include(p => p.Placements)
+            .FirstOrDefaultAsync(p => p.Id == id, ct);
+
         if (group != null)
         {
+            if (group.Placements.Any(p => p.PlaceToShow == PlaceToShowEnum.HomePage))
+            {
+                bool hasOtherHomePageGroup = await Context.ContentGroupPlacements
+                    .AnyAsync(p => p.ContentGroupId != id && p.PlaceToShow == PlaceToShowEnum.HomePage && !p.ContentGroup.IsDeleted, ct);
+
+                if (hasOtherHomePageGroup)
+                {
+                    throw new InvalidOperationException(Localizer[ValidationResources.OnlyOneContentGroupAllowedOnHomePage].Value);
+                }
+            }
+
             group.IsDeleted = false;
             group.DeletedAtUtc = null;
             group.DeletedByUserId = null;
@@ -508,6 +586,11 @@ public sealed class ContentGroupService : IContentGroupService
         }
 
         await using IDbContextTransaction transaction = await Context.Database.BeginTransactionAsync(ct);
+
+        await Context.ContentGroupPlacements
+            .IgnoreQueryFilters()
+            .Where(p => p.ContentGroupId == id)
+            .ExecuteDeleteAsync(ct);
 
         await Context.ContentGroupTranslations
             .IgnoreQueryFilters()
@@ -549,9 +632,7 @@ public sealed class ContentGroupService : IContentGroupService
                 {
                     t.ContentGroup.Id,
                     t.Title,
-                    t.Slug,
-                    t.ContentGroup.PlaceToShow,
-                    t.ContentGroup.GroupOrder
+                    t.Slug
                 })
                 .FirstOrDefaultAsync(ct);
 
@@ -568,8 +649,6 @@ public sealed class ContentGroupService : IContentGroupService
                     Id = group.Id,
                     Title = group.Title,
                     Slug = group.Slug,
-                    PlaceToShow = group.PlaceToShow,
-                    GroupOrder = group.GroupOrder,
                     Items = items
                 };
             }
@@ -607,12 +686,10 @@ public sealed class ContentGroupService : IContentGroupService
         {
             var group = await Context.ContentGroups
                 .AsNoTracking()
-                .Where(p => p.PlaceToShow.HasFlag(PlaceToShowEnum.HomePage))
+                .Where(p => p.Placements.Any(pl => pl.PlaceToShow == PlaceToShowEnum.HomePage))
                 .Select(p => new
                 {
-                    p.Id,
-                    p.PlaceToShow,
-                    p.GroupOrder
+                    p.Id
                 })
                 .FirstOrDefaultAsync(ct);
 
@@ -651,8 +728,6 @@ public sealed class ContentGroupService : IContentGroupService
                         Id = group.Id,
                         Title = translation.Title,
                         Slug = translation.Slug,
-                        PlaceToShow = group.PlaceToShow,
-                        GroupOrder = group.GroupOrder,
                         Items = items
                     };
                 }
@@ -671,16 +746,14 @@ public sealed class ContentGroupService : IContentGroupService
 
         if (!Cache.TryGetValue(cacheKey, out List<ContentGroupDetailDto>? result) || result == null)
         {
-            var groups = await Context.ContentGroups
+            var groups = await Context.ContentGroupPlacements
                 .AsNoTracking()
-                .Where(p => p.PlaceToShow.HasFlag(PlaceToShowEnum.Sidebar))
-                .OrderBy(p => p.GroupOrder)
-                .Select(p => new
+                .Where(pl => pl.PlaceToShow == PlaceToShowEnum.Sidebar && !pl.ContentGroup.IsDeleted)
+                .OrderBy(pl => pl.Order)
+                .Select(pl => new
                 {
-                    p.Id,
-                    p.PlaceToShow,
-                    p.GroupOrder,
-                    Translations = p.Translations.Select(t => new
+                    Id = pl.ContentGroupId,
+                    Translations = pl.ContentGroup.Translations.Select(t => new
                     {
                         t.CultureCode,
                         t.Title,
@@ -714,8 +787,6 @@ public sealed class ContentGroupService : IContentGroupService
                     Id = group.Id,
                     Title = translation.Title,
                     Slug = translation.Slug,
-                    PlaceToShow = group.PlaceToShow,
-                    GroupOrder = group.GroupOrder,
                     Items = items
                 });
             }
@@ -839,4 +910,29 @@ public sealed class ContentGroupService : IContentGroupService
     }
 
     #endregion
+
+    private static List<ContentGroupPlacementDto> BuildPlacementsDtoList(IEnumerable<ContentGroupPlacementDto>? existingPlacements)
+    {
+        Dictionary<PlaceToShowEnum, ContentGroupPlacementDto> existingByLocation = existingPlacements != null
+            ? existingPlacements
+                .GroupBy(p => p.PlaceToShow)
+                .ToDictionary(g => g.Key, g => g.First())
+            : [];
+
+        return AllPlacementLocations
+            .Select(location => existingByLocation.TryGetValue(location, out ContentGroupPlacementDto? existing)
+                ? new ContentGroupPlacementDto
+                {
+                    PlaceToShow = location,
+                    IsSelected = existing.IsSelected,
+                    Order = existing.Order
+                }
+                : new ContentGroupPlacementDto
+                {
+                    PlaceToShow = location,
+                    IsSelected = false,
+                    Order = 0
+                })
+            .ToList();
+    }
 }
