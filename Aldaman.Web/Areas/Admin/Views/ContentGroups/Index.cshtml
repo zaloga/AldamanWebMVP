@@ -32,8 +32,8 @@
             <thead>
                 <tr>
                     <th sort-by="@SortByConstants.Title" default-descending="false" class="ps-4 py-3 text-uppercase small fw-bold text-muted">@Localizer[UIResources.ContentGroup]</th>
-                    <th sort-by="@SortByConstants.Contents" default-descending="true" class="py-3 text-uppercase small fw-bold text-muted">@Localizer[UIResources.Contents]</th>
                     <th sort-by="@SortByConstants.Locations" default-descending="false" class="py-3 text-uppercase small fw-bold text-muted">@Localizer[UIResources.Locations]</th>
+                    <th sort-by="@SortByConstants.Contents" default-descending="true" class="py-3 text-uppercase small fw-bold text-muted">@Localizer[UIResources.Contents]</th>
                     <th sort-by="@SortByConstants.Status" default-descending="true" class="py-3 text-uppercase small fw-bold text-muted">@Localizer[UIResources.Status]</th>
                     <th class="py-3 text-uppercase small fw-bold text-muted text-end pe-4">@Localizer[UIResources.Actions]</th>
                 </tr>
@@ -51,6 +51,56 @@
                     <tr id="row-@item.Id">
                         <td class="ps-4 py-3">
                             <div class="fw-semibold @(Model.IsDeleted ? "text-muted" : "text-dark")">@item.Title</div>
+                        </td>
+                        <td class="py-3">
+                            <div class="d-flex flex-column small">
+                                @if (!item.Placements.Any())
+                                {
+                                    <span class="text-muted">@Localizer[UIResources.NotSet]</span>
+                                }
+                                else
+                                {
+                                    @foreach (ContentGroupPlacementDto placement in item.Placements)
+                                    {
+                                        string? placementIconClass = placement.PlaceToShow switch
+                                        {
+                                            PlaceToShowEnum.HomePage => "bi-house-door",
+                                            PlaceToShowEnum.TopNavigation => "bi-window-fullscreen",
+                                            PlaceToShowEnum.Footer => "bi-window-fullscreen flip-y",
+                                            PlaceToShowEnum.Sidebar => "bi-layout-sidebar-inset-reverse",
+                                            _ => null
+                                        };
+                                        string placementLabel = placement.PlaceToShow switch
+                                        {
+                                            PlaceToShowEnum.HomePage => Localizer[UIResources.HomePage].Value,
+                                            PlaceToShowEnum.TopNavigation => Localizer[UIResources.TopNavigation].Value,
+                                            PlaceToShowEnum.Footer => Localizer[UIResources.Footer].Value,
+                                            PlaceToShowEnum.Sidebar => Localizer[UIResources.Sidebar].Value,
+                                            _ => placement.PlaceToShow.ToString()
+                                        };
+                                        <span class="d-inline-flex align-items-center gap-2 text-nowrap">
+                                            @if (placementIconClass is not null)
+                                            {
+                                                <i class="bi @placementIconClass fs-6 opacity-50"
+                                                   data-bs-toggle="tooltip"
+                                                   data-bs-placement="top"
+                                                   title="@placementLabel"
+                                                   aria-label="@placementLabel"></i>
+                                            }
+                                            <span class="badge fw-medium text-body border border-secondary opacity-50 user-select-none"
+                                                  style="cursor: default; min-width: 1.5rem;"
+                                                  data-bs-toggle="tooltip"
+                                                  data-bs-placement="top"
+                                                  title="@Localizer[UIResources.PageOrderInLocation]"
+                                                  aria-label="@Localizer[UIResources.PageOrderInLocation]">@placement.Order</span>
+                                            @if (placementIconClass is null)
+                                            {
+                                                <span>@placementLabel</span>
+                                            }
+                                        </span>
+                                    }
+                                }
+                            </div>
                         </td>
                         <td class="py-3">
                             @if (!item.Contents.Any())
@@ -96,8 +146,8 @@
                                                   style="cursor: default; min-width: 1.5rem;"
                                                   data-bs-toggle="tooltip"
                                                   data-bs-placement="top"
-                                                  title="@Localizer[UIResources.Order]"
-                                                  aria-label="@Localizer[UIResources.Order]">@(i + 1)</span>
+                                                  title="@Localizer[UIResources.ContentOrderInPage]"
+                                                  aria-label="@Localizer[UIResources.ContentOrderInPage]">@(i + 1)</span>
                                             @if (Model.IsDeleted)
                                             {
                                                 <span class="text-muted">@content.Title</span>
@@ -110,56 +160,6 @@
                                     }
                                 </ol>
                             }
-                        </td>
-                        <td class="py-3">
-                            <div class="d-flex flex-column gap-2 small">
-                                @if (!item.Placements.Any())
-                                {
-                                    <span class="text-muted">@Localizer[UIResources.NotSet]</span>
-                                }
-                                else
-                                {
-                                    @foreach (ContentGroupPlacementDto placement in item.Placements)
-                                    {
-                                        string? placementIconClass = placement.PlaceToShow switch
-                                        {
-                                            PlaceToShowEnum.HomePage => "bi-house-door",
-                                            PlaceToShowEnum.TopNavigation => "bi-window-fullscreen",
-                                            PlaceToShowEnum.Footer => "bi-window-fullscreen flip-y",
-                                            PlaceToShowEnum.Sidebar => "bi-layout-sidebar-inset-reverse",
-                                            _ => null
-                                        };
-                                        string placementLabel = placement.PlaceToShow switch
-                                        {
-                                            PlaceToShowEnum.HomePage => Localizer[UIResources.HomePage].Value,
-                                            PlaceToShowEnum.TopNavigation => Localizer[UIResources.TopNavigation].Value,
-                                            PlaceToShowEnum.Footer => Localizer[UIResources.Footer].Value,
-                                            PlaceToShowEnum.Sidebar => Localizer[UIResources.Sidebar].Value,
-                                            _ => placement.PlaceToShow.ToString()
-                                        };
-                                        <span class="d-inline-flex align-items-center gap-2 text-nowrap">
-                                            @if (placementIconClass is not null)
-                                            {
-                                                <i class="bi @placementIconClass fs-6 opacity-50"
-                                                   data-bs-toggle="tooltip"
-                                                   data-bs-placement="top"
-                                                   title="@placementLabel"
-                                                   aria-label="@placementLabel"></i>
-                                            }
-                                            <span class="badge fw-medium text-body border border-secondary opacity-50 user-select-none"
-                                                  style="cursor: default; min-width: 1.5rem;"
-                                                  data-bs-toggle="tooltip"
-                                                  data-bs-placement="top"
-                                                  title="@Localizer[UIResources.Order]"
-                                                  aria-label="@Localizer[UIResources.Order]">@placement.Order</span>
-                                            @if (placementIconClass is null)
-                                            {
-                                                <span>@placementLabel</span>
-                                            }
-                                        </span>
-                                    }
-                                }
-                            </div>
                         </td>
                         <td class="py-3">
                             @if (Model.IsDeleted)

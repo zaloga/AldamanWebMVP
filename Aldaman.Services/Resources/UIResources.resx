@@ -1072,4 +1072,10 @@
   <data name="InvalidLoginAttempt" xml:space="preserve">
     <value>Neplatné přihlašovací údaje.</value>
   </data>
+  <data name="ContentOrderInPage" xml:space="preserve">
+    <value>Pořadí obsahu v rámci stránky</value>
+  </data>
+  <data name="PageOrderInLocation" xml:space="preserve">
+    <value>Pořadí stránky v rámci umístění</value>
+  </data>
 </root>

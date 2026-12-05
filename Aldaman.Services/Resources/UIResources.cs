@@ -379,4 +379,6 @@ public sealed class UIResources
     public const string LowLatency = nameof(LowLatency);
     public const string LowLatencyDescription = nameof(LowLatencyDescription);
     public const string InvalidRequestPayload = nameof(InvalidRequestPayload);
+    public const string ContentOrderInPage = nameof(ContentOrderInPage);
+    public const string PageOrderInLocation = nameof(PageOrderInLocation);
 }

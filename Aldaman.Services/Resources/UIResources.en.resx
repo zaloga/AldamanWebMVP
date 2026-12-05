@@ -1072,4 +1072,10 @@
   <data name="InvalidLoginAttempt" xml:space="preserve">
     <value>Invalid login attempt.</value>
   </data>
+  <data name="ContentOrderInPage" xml:space="preserve">
+    <value>Content order within page</value>
+  </data>
+  <data name="PageOrderInLocation" xml:space="preserve">
+    <value>Page order within location</value>
+  </data>
 </root>
