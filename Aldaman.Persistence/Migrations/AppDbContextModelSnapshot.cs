@@ -322,6 +322,14 @@ namespace Aldaman.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
 
+                    b.Property<bool>("IsPublished")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<DateTime?>("PublishedAtUtc")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime?>("UpdatedAtUtc")
                         .HasColumnType("datetime2");
 
@@ -333,6 +341,10 @@ namespace Aldaman.Persistence.Migrations
                     b.HasIndex("CreatedByUserId");
 
                     b.HasIndex("DeletedByUserId");
+
+                    b.HasIndex("IsPublished");
+
+                    b.HasIndex("PublishedAtUtc");
 
                     b.HasIndex("UpdatedByUserId");
 

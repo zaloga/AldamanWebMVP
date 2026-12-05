@@ -165,6 +165,17 @@
                             <span asp-validation-for="Placements" class="text-danger small"></span>
                         </div>
 
+                        <div class="mb-3">
+                            <label asp-for="PublishedAtUtc" class="form-label fw-medium">@Localizer[UIResources.PublicationDate]</label>
+                            <input asp-for="PublishedAtUtc" class="form-control" type="datetime-local" />
+                            <span asp-validation-for="PublishedAtUtc" class="text-danger"></span>
+                            <small class="text-muted">@Localizer[UIResources.PublishDateInfo]</small>
+                            <div class="form-check form-switch mt-2">
+                                <input asp-for="IsPublished" class="form-check-input" type="checkbox" role="switch">
+                                <label asp-for="IsPublished" class="form-check-label">@Localizer[UIResources.IsPublished]</label>
+                            </div>
+                        </div>
+
                         <hr />
 
                         <div class="d-grid">

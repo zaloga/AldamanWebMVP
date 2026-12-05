@@ -10,6 +10,10 @@ public class ContentGroupConfiguration : BaseEntityAuditableSoftDelConfiguration
     {
         base.Configure(builder);
 
+        builder.Property(x => x.IsPublished)
+            .IsRequired()
+            .HasDefaultValue(false);
+
         // Relationship: One ContentGroup -> Many Placements
         builder.HasMany(x => x.Placements)
             .WithOne(x => x.ContentGroup)
@@ -21,5 +25,9 @@ public class ContentGroupConfiguration : BaseEntityAuditableSoftDelConfiguration
             .WithOne(x => x.ContentGroup)
             .HasForeignKey(x => x.ContentGroupId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        // Indexes
+        builder.HasIndex(x => x.IsPublished);
+        builder.HasIndex(x => x.PublishedAtUtc);
     }
 }

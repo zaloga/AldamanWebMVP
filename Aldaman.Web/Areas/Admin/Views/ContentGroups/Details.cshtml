@@ -123,9 +123,13 @@
                             {
                                 <span class="badge bg-danger">@Localizer[UIResources.Deleted]</span>
                             }
+                            else if (Model.IsPublished)
+                            {
+                                <span class="badge bg-success">@Localizer[UIResources.Published]</span>
+                            }
                             else
                             {
-                                <span class="badge bg-success">@Localizer[UIResources.Active]</span>
+                                <span class="badge bg-warning">@Localizer[UIResources.Draft]</span>
                             }
                         </dd>
 
@@ -133,6 +137,12 @@
                         {
                             <dt class="col-sm-6 text-muted small text-uppercase fw-bold">@Localizer[UIResources.DeletionDate]</dt>
                             <dd class="col-sm-6 text-danger">@Model.DeletedAtUtc?.ToLocalTime().ToString(FormatConstants.ShortDateTime)</dd>
+                        }
+
+                        @if (Model.IsPublished)
+                        {
+                            <dt class="col-sm-6 text-muted small text-uppercase fw-bold">@Localizer[UIResources.PublicationDate]</dt>
+                            <dd class="col-sm-6">@Model.PublishedAtUtc?.ToLocalTime().ToString(FormatConstants.ShortDateTime)</dd>
                         }
 
                         <dt class="col-sm-6 text-muted small text-uppercase fw-bold">@Localizer[UIResources.Locations]</dt>

@@ -88,8 +88,8 @@ public sealed class ContentGroupService : IContentGroupService
                     ? dbQuery.OrderByDescending(p => p.DeletedAtUtc).ThenByDescending(p => p.CreatedAtUtc).ThenByDescending(p => p.UpdatedAtUtc)
                     : dbQuery.OrderBy(p => p.DeletedAtUtc).ThenBy(p => p.CreatedAtUtc).ThenBy(p => p.UpdatedAtUtc))
                 : (query.SortDescending
-                    ? dbQuery.OrderByDescending(p => p.CreatedAtUtc).ThenByDescending(p => p.UpdatedAtUtc)
-                    : dbQuery.OrderBy(p => p.CreatedAtUtc).ThenBy(p => p.UpdatedAtUtc)),
+                    ? dbQuery.OrderByDescending(p => p.PublishedAtUtc).ThenByDescending(p => p.CreatedAtUtc).ThenByDescending(p => p.UpdatedAtUtc)
+                    : dbQuery.OrderBy(p => p.PublishedAtUtc).ThenBy(p => p.CreatedAtUtc).ThenBy(p => p.UpdatedAtUtc)),
             SortByConstants.Title => query.SortDescending
                 ? dbQuery.OrderByDescending(p => p.Translations.Where(t => culture == null || t.CultureCode == culture).Select(t => t.Title).FirstOrDefault())
                 : dbQuery.OrderBy(p => p.Translations.Where(t => culture == null || t.CultureCode == culture).Select(t => t.Title).FirstOrDefault()),
@@ -102,6 +102,9 @@ public sealed class ContentGroupService : IContentGroupService
             SortByConstants.CreatedAt => query.SortDescending
                 ? dbQuery.OrderByDescending(p => p.CreatedAtUtc)
                 : dbQuery.OrderBy(p => p.CreatedAtUtc),
+            SortByConstants.PublishedAt => query.SortDescending
+                ? dbQuery.OrderByDescending(p => p.PublishedAtUtc)
+                : dbQuery.OrderBy(p => p.PublishedAtUtc),
             SortByConstants.GroupOrder or SortByConstants.PageOrder => query.SortDescending
                 ? dbQuery.OrderByDescending(p => p.Placements.Min(pl => (int?)pl.Order) ?? int.MaxValue)
                 : dbQuery.OrderBy(p => p.Placements.Min(pl => (int?)pl.Order) ?? int.MaxValue),
@@ -131,6 +134,11 @@ public sealed class ContentGroupService : IContentGroupService
         }
         else
         {
+            if (query.SortBy != SortByConstants.PublishedAt && query.SortBy != SortByConstants.Status)
+            {
+                orderedQuery = orderedQuery.ThenByDescending(p => p.PublishedAtUtc);
+            }
+
             if (query.SortBy != SortByConstants.CreatedAt && query.SortBy != SortByConstants.Status)
             {
                 orderedQuery = orderedQuery.ThenByDescending(p => p.CreatedAtUtc);
@@ -184,6 +192,8 @@ public sealed class ContentGroupService : IContentGroupService
                 Title = x.Translation != null ? x.Translation.Title : string.Empty,
                 Slug = x.Translation != null ? x.Translation.Slug : string.Empty,
                 Placements = x.Placements,
+                IsPublished = x.Group.IsPublished,
+                PublishedAtUtc = x.Group.PublishedAtUtc,
                 UpdatedAtUtc = x.Group.UpdatedAtUtc == null
                     ? x.MaxTranslationUpdatedAtUtc
                     : (x.MaxTranslationUpdatedAtUtc > x.Group.UpdatedAtUtc
@@ -224,6 +234,8 @@ public sealed class ContentGroupService : IContentGroupService
             .Select(p => new
             {
                 p.Id,
+                p.IsPublished,
+                p.PublishedAtUtc,
                 p.IsDeleted,
                 p.DeletedAtUtc,
                 Placements = p.Placements.Select(pl => new ContentGroupPlacementDto
@@ -261,6 +273,8 @@ public sealed class ContentGroupService : IContentGroupService
         var dto = new ContentGroupEditDto
         {
             Id = group.Id,
+            IsPublished = group.IsPublished,
+            PublishedAtUtc = group.PublishedAtUtc,
             IsDeleted = group.IsDeleted,
             DeletedAtUtc = group.DeletedAtUtc,
             Placements = BuildPlacementsDtoList(group.Placements),
@@ -337,10 +351,10 @@ public sealed class ContentGroupService : IContentGroupService
             .Where(p => p.IsSelected && p.PlaceToShow != PlaceToShowEnum.None)
             .ToList();
 
-        if (selectedPlacements.Any(p => p.PlaceToShow == PlaceToShowEnum.HomePage))
+        if (dto.IsPublished && selectedPlacements.Any(p => p.PlaceToShow == PlaceToShowEnum.HomePage))
         {
             bool hasOtherHomePageGroup = await Context.ContentGroupPlacements
-                .AnyAsync(p => p.PlaceToShow == PlaceToShowEnum.HomePage && !p.ContentGroup.IsDeleted, ct);
+                .AnyAsync(p => p.PlaceToShow == PlaceToShowEnum.HomePage && !p.ContentGroup.IsDeleted && p.ContentGroup.IsPublished, ct);
 
             if (hasOtherHomePageGroup)
             {
@@ -348,7 +362,11 @@ public sealed class ContentGroupService : IContentGroupService
             }
         }
 
-        var group = new ContentGroupEntity();
+        var group = new ContentGroupEntity
+        {
+            IsPublished = dto.IsPublished,
+            PublishedAtUtc = dto.IsPublished ? (dto.PublishedAtUtc ?? DateTime.UtcNow) : null
+        };
 
         foreach (ContentGroupPlacementDto placementDto in selectedPlacements)
         {
@@ -418,15 +436,25 @@ public sealed class ContentGroupService : IContentGroupService
             .Where(p => p.IsSelected && p.PlaceToShow != PlaceToShowEnum.None)
             .ToList();
 
-        if (!group.IsDeleted && selectedPlacements.Any(p => p.PlaceToShow == PlaceToShowEnum.HomePage))
+        if (!group.IsDeleted && dto.IsPublished && selectedPlacements.Any(p => p.PlaceToShow == PlaceToShowEnum.HomePage))
         {
             bool hasOtherHomePageGroup = await Context.ContentGroupPlacements
-                .AnyAsync(p => p.ContentGroupId != id && p.PlaceToShow == PlaceToShowEnum.HomePage && !p.ContentGroup.IsDeleted, ct);
+                .AnyAsync(p => p.ContentGroupId != id && p.PlaceToShow == PlaceToShowEnum.HomePage && !p.ContentGroup.IsDeleted && p.ContentGroup.IsPublished, ct);
 
             if (hasOtherHomePageGroup)
             {
                 throw new InvalidOperationException(Localizer[ValidationResources.OnlyOneContentGroupAllowedOnHomePage].Value);
             }
+        }
+
+        group.IsPublished = dto.IsPublished;
+        if (dto.IsPublished && !group.PublishedAtUtc.HasValue)
+        {
+            group.PublishedAtUtc = dto.PublishedAtUtc ?? DateTime.UtcNow;
+        }
+        else if (dto.PublishedAtUtc.HasValue)
+        {
+            group.PublishedAtUtc = dto.PublishedAtUtc;
         }
 
         // Process Placements via DbSet
@@ -555,10 +583,10 @@ public sealed class ContentGroupService : IContentGroupService
 
         if (group != null)
         {
-            if (group.Placements.Any(p => p.PlaceToShow == PlaceToShowEnum.HomePage))
+            if (group.IsPublished && group.Placements.Any(p => p.PlaceToShow == PlaceToShowEnum.HomePage))
             {
                 bool hasOtherHomePageGroup = await Context.ContentGroupPlacements
-                    .AnyAsync(p => p.ContentGroupId != id && p.PlaceToShow == PlaceToShowEnum.HomePage && !p.ContentGroup.IsDeleted, ct);
+                    .AnyAsync(p => p.ContentGroupId != id && p.PlaceToShow == PlaceToShowEnum.HomePage && !p.ContentGroup.IsDeleted && p.ContentGroup.IsPublished, ct);
 
                 if (hasOtherHomePageGroup)
                 {
@@ -623,7 +651,7 @@ public sealed class ContentGroupService : IContentGroupService
         {
             IQueryable<ContentGroupTranslationEntity> groupQuery = isAdmin
                 ? Context.ContentGroupTranslations.IgnoreQueryFilters()
-                : Context.ContentGroupTranslations;
+                : Context.ContentGroupTranslations.Where(t => t.ContentGroup.IsPublished);
 
             var group = await groupQuery
                 .AsNoTracking()
@@ -631,6 +659,7 @@ public sealed class ContentGroupService : IContentGroupService
                 .Select(t => new
                 {
                     t.ContentGroup.Id,
+                    t.ContentGroup.IsPublished,
                     t.Title,
                     t.Slug
                 })
@@ -649,6 +678,7 @@ public sealed class ContentGroupService : IContentGroupService
                     Id = group.Id,
                     Title = group.Title,
                     Slug = group.Slug,
+                    IsPublished = group.IsPublished,
                     Items = items
                 };
             }
@@ -661,11 +691,16 @@ public sealed class ContentGroupService : IContentGroupService
 
     public async Task<Dictionary<string, string>> GetAlternativeSlugsCachedAsync(Guid id, CancellationToken ct = default)
     {
-        string cacheKey = $"ContentGroup:AlternativeSlugs:{id}";
+        bool isAdmin = UserContext.IsAdminOrSuperAdmin;
+        string cacheKey = $"ContentGroup:AlternativeSlugs:{id}:{isAdmin}";
 
         if (!Cache.TryGetValue(cacheKey, out Dictionary<string, string>? result) || result == null)
         {
-            result = await Context.ContentGroupTranslations
+            IQueryable<ContentGroupTranslationEntity> query = isAdmin
+                ? Context.ContentGroupTranslations.IgnoreQueryFilters()
+                : Context.ContentGroupTranslations.Where(t => t.ContentGroup.IsPublished);
+
+            result = await query
                 .AsNoTracking()
                 .Where(t => t.ContentGroupId == id)
                 .Select(t => new { t.CultureCode, t.Slug })
@@ -686,7 +721,7 @@ public sealed class ContentGroupService : IContentGroupService
         {
             var group = await Context.ContentGroups
                 .AsNoTracking()
-                .Where(p => p.Placements.Any(pl => pl.PlaceToShow == PlaceToShowEnum.HomePage))
+                .Where(p => p.IsPublished && p.Placements.Any(pl => pl.PlaceToShow == PlaceToShowEnum.HomePage))
                 .Select(p => new
                 {
                     p.Id
@@ -728,6 +763,7 @@ public sealed class ContentGroupService : IContentGroupService
                         Id = group.Id,
                         Title = translation.Title,
                         Slug = translation.Slug,
+                        IsPublished = true,
                         Items = items
                     };
                 }
@@ -748,7 +784,7 @@ public sealed class ContentGroupService : IContentGroupService
         {
             var groups = await Context.ContentGroupPlacements
                 .AsNoTracking()
-                .Where(pl => pl.PlaceToShow == PlaceToShowEnum.Sidebar && !pl.ContentGroup.IsDeleted)
+                .Where(pl => pl.PlaceToShow == PlaceToShowEnum.Sidebar && !pl.ContentGroup.IsDeleted && pl.ContentGroup.IsPublished)
                 .OrderBy(pl => pl.Order)
                 .Select(pl => new
                 {
@@ -787,6 +823,7 @@ public sealed class ContentGroupService : IContentGroupService
                     Id = group.Id,
                     Title = translation.Title,
                     Slug = translation.Slug,
+                    IsPublished = true,
                     Items = items
                 });
             }
@@ -893,13 +930,18 @@ public sealed class ContentGroupService : IContentGroupService
 
     public async Task<string?> GetRedirectSlugCachedAsync(string slug, string targetCulture, CancellationToken ct = default)
     {
-        string cacheKey = $"ContentGroup:RedirectSlug:{slug.ToLowerInvariant()}:{targetCulture}";
+        bool isAdmin = UserContext.IsAdminOrSuperAdmin;
+        string cacheKey = $"ContentGroup:RedirectSlug:{slug.ToLowerInvariant()}:{targetCulture}:{isAdmin}";
 
         if (!Cache.TryGetValue(cacheKey, out string? result))
         {
-            result = await Context.ContentGroupTranslations
+            IQueryable<ContentGroupTranslationEntity> query = isAdmin
+                ? Context.ContentGroupTranslations.IgnoreQueryFilters()
+                : Context.ContentGroupTranslations.Where(t => !t.ContentGroup.IsDeleted && t.ContentGroup.IsPublished);
+
+            result = await query
                 .AsNoTracking()
-                .Where(t => t.CultureCode == targetCulture && !t.ContentGroup.IsDeleted && t.ContentGroup.Translations.Any(s => s.Slug == slug))
+                .Where(t => t.CultureCode == targetCulture && t.ContentGroup.Translations.Any(s => s.Slug == slug))
                 .Select(t => t.Slug)
                 .FirstOrDefaultAsync(ct);
 

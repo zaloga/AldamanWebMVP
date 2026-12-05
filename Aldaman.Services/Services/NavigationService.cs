@@ -51,6 +51,7 @@ public sealed class NavigationService : INavigationService
             result = await Context.ContentGroupContents
                 .AsNoTracking()
                 .Where(c => !c.ContentGroup.IsDeleted
+                    && c.ContentGroup.IsPublished
                     && c.ContentGroup.Placements.Any(p => p.PlaceToShow == PlaceToShowEnum.HomePage)
                     && !c.Content.IsDeleted
                     && c.Content.IsPublished)
@@ -89,7 +90,7 @@ public sealed class NavigationService : INavigationService
         {
             result = await Context.ContentGroupPlacements
                 .AsNoTracking()
-                .Where(p => p.PlaceToShow == placeToShow && !p.ContentGroup.IsDeleted)
+                .Where(p => p.PlaceToShow == placeToShow && !p.ContentGroup.IsDeleted && p.ContentGroup.IsPublished)
                 .OrderBy(p => p.Order)
                 .SelectMany(p => p.ContentGroup.Translations
                     .Where(t => t.CultureCode == culture && t.Title != "" && t.Slug != "")

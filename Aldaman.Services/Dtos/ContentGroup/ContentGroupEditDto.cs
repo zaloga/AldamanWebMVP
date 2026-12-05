@@ -7,6 +7,9 @@ public class ContentGroupEditDto
 {
     public Guid? Id { get; set; }
 
+    public bool IsPublished { get; set; } = true;
+    public DateTime? PublishedAtUtc { get; set; }
+
     public bool IsDeleted { get; set; }
     public DateTime? DeletedAtUtc { get; set; }
 

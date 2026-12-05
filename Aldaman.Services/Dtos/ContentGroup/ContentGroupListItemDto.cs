@@ -10,6 +10,8 @@ public class ContentGroupListItemDto
     public string Title { get; set; } = string.Empty;
     public string Slug { get; set; } = string.Empty;
     public List<ContentGroupPlacementDto> Placements { get; set; } = new();
+    public bool IsPublished { get; set; }
+    public DateTime? PublishedAtUtc { get; set; }
     public DateTime? UpdatedAtUtc { get; set; }
     public DateTime CreatedAtUtc { get; set; }
     public DateTime? DeletedAtUtc { get; set; }

@@ -175,7 +175,28 @@
                                     <span class="badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle">@Localizer[UIResources.Deleted]</span>
                                 }
                             }
-                            <div class="text-muted small @(Model.IsDeleted ? "mt-2" : "")">
+                            else
+                            {
+                                if (item.IsPublished && item.PublishedAtUtc.HasValue)
+                                {
+                                    <span class="text-success small fw-medium">
+                                        @string.Format(Localizer[UIResources.PublishedOnDate].Value, item.PublishedAtUtc.Value.ToLocalTime().ToString(FormatConstants.DateDot))
+                                    </span>
+                                }
+                                else if (item.IsPublished)
+                                {
+                                    <span class="text-success small fw-medium">
+                                        @Localizer[UIResources.Published]
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="text-warning small fw-medium">
+                                        @Localizer[UIResources.Draft]
+                                    </span>
+                                }
+                            }
+                            <div class="text-muted small mt-2">
                                 <div>
                                     @Localizer[UIResources.Created]:
                                     @item.CreatedAtUtc.ToLocalTime().ToString(FormatConstants.DateTimeDot)
