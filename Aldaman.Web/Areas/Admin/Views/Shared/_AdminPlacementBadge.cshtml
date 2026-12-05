@@ -1,0 +1,36 @@
+@using Aldaman.Persistence.Enums
+@model AdminPlacementBadgeViewModel
+@{
+    string? iconClass = Model.PlaceToShow switch
+    {
+        PlaceToShowEnum.HomePage => "bi-house-door",
+        PlaceToShowEnum.TopNavigation => "bi-window-fullscreen",
+        PlaceToShowEnum.Footer => "bi-window-fullscreen flip-y",
+        PlaceToShowEnum.Sidebar => "bi-layout-sidebar-inset-reverse",
+        _ => null
+    };
+    string label = Model.PlaceToShow switch
+    {
+        PlaceToShowEnum.HomePage => Localizer[UIResources.HomePage].Value,
+        PlaceToShowEnum.TopNavigation => Localizer[UIResources.TopNavigation].Value,
+        PlaceToShowEnum.Footer => Localizer[UIResources.Footer].Value,
+        PlaceToShowEnum.Sidebar => Localizer[UIResources.Sidebar].Value,
+        _ => Model.PlaceToShow.ToString()
+    };
+    string extraClasses = string.IsNullOrWhiteSpace(Model.CssClass) ? string.Empty : $" {Model.CssClass}";
+}
+<span class="d-inline-flex align-items-center gap-2 text-nowrap@extraClasses">
+    @if (iconClass is not null)
+    {
+        <i class="bi @iconClass fs-6 opacity-50"
+           data-bs-toggle="tooltip"
+           data-bs-placement="top"
+           title="@label"
+           aria-label="@label"></i>
+    }
+    <partial name="_AdminOrderBadge" model="new AdminOrderBadgeViewModel { Order = Model.Order, Tooltip = Localizer[UIResources.PageOrderInLocation].Value }" />
+    @if (Model.ShowLabel || iconClass is null)
+    {
+        <span>@label</span>
+    }
+</span>

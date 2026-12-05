@@ -1,4 +1,3 @@
-@using Aldaman.Persistence.Enums
 @model Aldaman.Services.Dtos.ContentGroup.ContentGroupEditDto
 
 @{
@@ -166,33 +165,7 @@
                                 <div class="d-flex flex-column gap-1 small">
                                     @foreach (var placement in selectedPlacements)
                                     {
-                                        <span class="d-inline-flex align-items-center gap-1 text-nowrap">
-                                            @if (placement.PlaceToShow == PlaceToShowEnum.HomePage)
-                                            {
-                                                <i class="bi bi-house-door opacity-75"></i>
-                                                <span>@Localizer[UIResources.HomePage]</span>
-                                            }
-                                            else if (placement.PlaceToShow == PlaceToShowEnum.TopNavigation)
-                                            {
-                                                <i class="bi bi-window-fullscreen opacity-75"></i>
-                                                <span>@Localizer[UIResources.TopNavigation]</span>
-                                            }
-                                            else if (placement.PlaceToShow == PlaceToShowEnum.Footer)
-                                            {
-                                                <i class="bi bi-window-fullscreen flip-y opacity-75"></i>
-                                                <span>@Localizer[UIResources.Footer]</span>
-                                            }
-                                            else if (placement.PlaceToShow == PlaceToShowEnum.Sidebar)
-                                            {
-                                                <i class="bi bi-layout-sidebar-inset-reverse opacity-75"></i>
-                                                <span>@Localizer[UIResources.Sidebar]</span>
-                                            }
-                                            else
-                                            {
-                                                <span>@placement.PlaceToShow</span>
-                                            }
-                                            <partial name="_AdminOrderBadge" model="new AdminOrderBadgeViewModel { Order = placement.Order, Tooltip = Localizer[UIResources.PageOrderInLocation].Value }" />
-                                        </span>
+                                        <partial name="_AdminPlacementBadge" model="new AdminPlacementBadgeViewModel { PlaceToShow = placement.PlaceToShow, Order = placement.Order, ShowLabel = true }" />
                                     }
                                 </div>
                             }

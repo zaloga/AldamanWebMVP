@@ -1,5 +1,4 @@
 @using Aldaman.Services.Dtos.ContentGroup
-@using Aldaman.Persistence.Enums
 @using Aldaman.Services.Dtos.General
 @model PagedResultDto<ContentGroupListItemDto>
 @{
@@ -62,37 +61,7 @@
                                 {
                                     @foreach (ContentGroupPlacementDto placement in item.Placements)
                                     {
-                                        string? placementIconClass = placement.PlaceToShow switch
-                                        {
-                                            PlaceToShowEnum.HomePage => "bi-house-door",
-                                            PlaceToShowEnum.TopNavigation => "bi-window-fullscreen",
-                                            PlaceToShowEnum.Footer => "bi-window-fullscreen flip-y",
-                                            PlaceToShowEnum.Sidebar => "bi-layout-sidebar-inset-reverse",
-                                            _ => null
-                                        };
-                                        string placementLabel = placement.PlaceToShow switch
-                                        {
-                                            PlaceToShowEnum.HomePage => Localizer[UIResources.HomePage].Value,
-                                            PlaceToShowEnum.TopNavigation => Localizer[UIResources.TopNavigation].Value,
-                                            PlaceToShowEnum.Footer => Localizer[UIResources.Footer].Value,
-                                            PlaceToShowEnum.Sidebar => Localizer[UIResources.Sidebar].Value,
-                                            _ => placement.PlaceToShow.ToString()
-                                        };
-                                        <span class="d-inline-flex align-items-center gap-2 text-nowrap">
-                                            @if (placementIconClass is not null)
-                                            {
-                                                <i class="bi @placementIconClass fs-6 opacity-50"
-                                                   data-bs-toggle="tooltip"
-                                                   data-bs-placement="top"
-                                                   title="@placementLabel"
-                                                   aria-label="@placementLabel"></i>
-                                            }
-                                            <partial name="_AdminOrderBadge" model="new AdminOrderBadgeViewModel { Order = placement.Order, Tooltip = Localizer[UIResources.PageOrderInLocation].Value }" />
-                                            @if (placementIconClass is null)
-                                            {
-                                                <span>@placementLabel</span>
-                                            }
-                                        </span>
+                                        <partial name="_AdminPlacementBadge" model="new AdminPlacementBadgeViewModel { PlaceToShow = placement.PlaceToShow, Order = placement.Order }" />
                                     }
                                 }
                             </div>
