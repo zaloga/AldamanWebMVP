@@ -19,6 +19,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const container = document.getElementById('selectedItemsContainer');
     const modalEl = document.getElementById('addExistingContentModal');
     const modalContentSelect = document.getElementById('modalContentSelect');
+    const modalContentDropdown = document.getElementById('modalContentDropdown');
+    const modalContentDropdownBtn = document.getElementById('modalContentDropdownBtn');
     const modalBtnConfirmAdd = document.getElementById('modalBtnConfirmAdd');
 
     if (!container) return;
@@ -72,17 +74,69 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
+    function resetModalSelect() {
+        if (!modalContentSelect) return;
+        modalContentSelect.value = '';
+        modalContentSelect.classList.remove('is-invalid');
+        if (modalContentDropdownBtn) {
+            modalContentDropdownBtn.classList.remove('is-invalid');
+            const label = modalContentDropdownBtn.querySelector('.modal-content-selected-label');
+            const placeholder = modalContentDropdownBtn.getAttribute('data-placeholder') || '';
+            if (label) {
+                label.innerHTML = `<span class="text-muted">${placeholder}</span>`;
+            }
+        }
+    }
+
     // Reset select state when modal opens
     if (modalEl && modalContentSelect) {
         modalEl.addEventListener('show.bs.modal', function () {
-            modalContentSelect.value = '';
-            modalContentSelect.classList.remove('is-invalid');
+            resetModalSelect();
         });
 
         modalContentSelect.addEventListener('change', function () {
             if (modalContentSelect.value) {
                 modalContentSelect.classList.remove('is-invalid');
+                if (modalContentDropdownBtn) {
+                    modalContentDropdownBtn.classList.remove('is-invalid');
+                }
             }
+        });
+    }
+
+    if (modalContentDropdown && modalContentSelect && modalContentDropdownBtn) {
+        modalContentDropdown.addEventListener('click', function (e) {
+            const optionBtn = e.target.closest('.modal-content-option');
+            if (!optionBtn) return;
+
+            const value = optionBtn.getAttribute('data-value') || '';
+            modalContentSelect.value = value;
+            modalContentSelect.classList.remove('is-invalid');
+            modalContentDropdownBtn.classList.remove('is-invalid');
+
+            const label = modalContentDropdownBtn.querySelector('.modal-content-selected-label');
+            if (!label) return;
+
+            if (!value) {
+                const placeholder = modalContentDropdownBtn.getAttribute('data-placeholder') || '';
+                label.innerHTML = `<span class="text-muted">${placeholder}</span>`;
+                return;
+            }
+
+            const selectedOption = modalContentSelect.options[modalContentSelect.selectedIndex];
+            const itemTitle = selectedOption?.getAttribute('data-title') || '';
+            const itemSlug = selectedOption?.getAttribute('data-slug') || '';
+            const statusClass = selectedOption?.getAttribute('data-status-class') || 'bg-secondary';
+            const statusText = selectedOption?.getAttribute('data-status-text') || '';
+
+            label.innerHTML = `
+                <span class="rounded-circle d-inline-block flex-shrink-0 opacity-50 ${statusClass}"
+                      style="width: 10px; height: 10px;"
+                      title="${statusText}"
+                      aria-label="${statusText}"></span>
+                <span class="text-truncate">${itemTitle}</span>
+                <span class="text-muted small font-monospace text-truncate">(${itemSlug})</span>
+            `;
         });
     }
 
@@ -92,11 +146,19 @@ document.addEventListener('DOMContentLoaded', function () {
             const selectedOption = modalContentSelect.options[modalContentSelect.selectedIndex];
             if (!selectedOption || !selectedOption.value) {
                 modalContentSelect.classList.add('is-invalid');
-                modalContentSelect.focus();
+                if (modalContentDropdownBtn) {
+                    modalContentDropdownBtn.classList.add('is-invalid');
+                    modalContentDropdownBtn.focus();
+                } else {
+                    modalContentSelect.focus();
+                }
                 return;
             }
 
             modalContentSelect.classList.remove('is-invalid');
+            if (modalContentDropdownBtn) {
+                modalContentDropdownBtn.classList.remove('is-invalid');
+            }
 
             const itemId = selectedOption.value;
             const itemTitle = selectedOption.getAttribute('data-title') || selectedOption.text.trim();

@@ -201,8 +201,8 @@
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
-                        <label for="modalContentSelect" class="form-label fw-medium">@Localizer[UIResources.Content]</label>
-                        <select id="modalContentSelect" class="form-select">
+                        <label for="modalContentDropdownBtn" class="form-label fw-medium">@Localizer[UIResources.Content]</label>
+                        <select id="modalContentSelect" class="d-none" aria-hidden="true" tabindex="-1">
                             <option value="">-- @Localizer[UIResources.SelectContent] --</option>
                             @foreach (var contentItem in Model.AvailableContents)
                             {
@@ -234,8 +234,39 @@
                                 </option>
                             }
                         </select>
-                        <div class="invalid-feedback">
-                            @Localizer[UIResources.SelectContent]
+                        <div class="dropdown" id="modalContentDropdown">
+                            <button type="button"
+                                    id="modalContentDropdownBtn"
+                                    class="form-select text-start d-flex align-items-center"
+                                    data-bs-toggle="dropdown"
+                                    aria-expanded="false"
+                                    data-placeholder="-- @Localizer[UIResources.SelectContent] --">
+                                <span class="d-flex align-items-center gap-2 text-truncate modal-content-selected-label">
+                                    <span class="text-muted">-- @Localizer[UIResources.SelectContent] --</span>
+                                </span>
+                            </button>
+                            <div class="invalid-feedback">
+                                @Localizer[UIResources.SelectContent]
+                            </div>
+                            <ul class="dropdown-menu w-100 shadow-sm overflow-auto" style="max-height: 260px;" aria-labelledby="modalContentDropdownBtn">
+                                <li>
+                                    <button type="button" class="dropdown-item text-muted modal-content-option" data-value="">
+                                        -- @Localizer[UIResources.SelectContent] --
+                                    </button>
+                                </li>
+                                @foreach (var contentItem in Model.AvailableContents)
+                                {
+                                    <li>
+                                        <button type="button"
+                                                class="dropdown-item d-flex align-items-center gap-2 modal-content-option"
+                                                data-value="@contentItem.Id">
+                                            <partial name="_AdminStatusDot" model="new AdminStatusDotViewModel { IsDeleted = contentItem.IsDeleted, IsPublished = contentItem.IsPublished }" />
+                                            <span class="text-truncate">@contentItem.Title</span>
+                                            <span class="text-muted small font-monospace text-truncate">(@contentItem.Slug)</span>
+                                        </button>
+                                    </li>
+                                }
+                            </ul>
                         </div>
                     </div>
                 </div>
