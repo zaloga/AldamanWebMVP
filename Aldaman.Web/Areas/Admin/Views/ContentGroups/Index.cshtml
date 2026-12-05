@@ -85,8 +85,8 @@
                                             statusColorClass = "bg-secondary";
                                             statusText = string.Empty;
                                         }
-                                        <li class="d-flex align-items-center gap-1">
-                                            <span class="rounded-circle d-inline-block flex-shrink-0 me-1 opacity-50 @statusColorClass"
+                                        <li class="d-flex align-items-center gap-2">
+                                            <span class="rounded-circle d-inline-block flex-shrink-0 opacity-50 @statusColorClass"
                                                   style="width: 10px; height: 10px;"
                                                   data-bs-toggle="tooltip"
                                                   data-bs-placement="top"
@@ -112,7 +112,7 @@
                             }
                         </td>
                         <td class="py-3">
-                            <div class="d-flex flex-column gap-1 small">
+                            <div class="d-flex flex-column gap-2 small">
                                 @if (!item.Placements.Any())
                                 {
                                     <span class="text-muted">@Localizer[UIResources.NotSet]</span>
@@ -137,10 +137,14 @@
                                             PlaceToShowEnum.Sidebar => Localizer[UIResources.Sidebar].Value,
                                             _ => placement.PlaceToShow.ToString()
                                         };
-                                        <span class="d-inline-flex align-items-center gap-1 text-nowrap">
+                                        <span class="d-inline-flex align-items-center gap-2 text-nowrap">
                                             @if (placementIconClass is not null)
                                             {
-                                                <i class="bi @placementIconClass fs-6 opacity-50"></i>
+                                                <i class="bi @placementIconClass fs-6 opacity-50"
+                                                   data-bs-toggle="tooltip"
+                                                   data-bs-placement="top"
+                                                   title="@placementLabel"
+                                                   aria-label="@placementLabel"></i>
                                             }
                                             <span class="badge fw-medium text-body border border-secondary opacity-50 user-select-none"
                                                   style="cursor: default; min-width: 1.5rem;"
@@ -148,7 +152,10 @@
                                                   data-bs-placement="top"
                                                   title="@Localizer[UIResources.Order]"
                                                   aria-label="@Localizer[UIResources.Order]">@placement.Order</span>
-                                            <span>@placementLabel</span>
+                                            @if (placementIconClass is null)
+                                            {
+                                                <span>@placementLabel</span>
+                                            }
                                         </span>
                                     }
                                 }
