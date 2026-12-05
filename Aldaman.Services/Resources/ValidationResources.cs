@@ -26,4 +26,5 @@ public sealed class ValidationResources
     public const string OnlyOneContentGroupAllowedOnHomePage = nameof(OnlyOneContentGroupAllowedOnHomePage);
     public const string InvalidPlacementLocation = nameof(InvalidPlacementLocation);
     public const string DuplicatePlacementLocation = nameof(DuplicatePlacementLocation);
+    public const string PageNameRequiredIfTranslationNotEmpty = nameof(PageNameRequiredIfTranslationNotEmpty);
 }

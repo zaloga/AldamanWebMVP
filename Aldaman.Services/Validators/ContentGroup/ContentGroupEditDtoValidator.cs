@@ -13,7 +13,7 @@ public class ContentGroupTranslationDtoValidator : AbstractValidator<ContentGrou
     {
         RuleFor(x => x.Title)
             .NotEmpty()
-            .WithMessage(localizer[ValidationResources.TitleRequiredIfTranslationNotEmpty])
+            .WithMessage(localizer[ValidationResources.PageNameRequiredIfTranslationNotEmpty])
             .When(x => !IsTranslationEmpty(x));
 
         RuleFor(x => x.Slug)

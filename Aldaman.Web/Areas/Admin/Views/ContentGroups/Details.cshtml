@@ -39,8 +39,8 @@
                             var isActive = culture == activeCulture;
                             <div class="tab-pane fade @(isActive ? "show active" : "")" id="content-@culture" role="tabpanel" aria-labelledby="tab-@culture">
                                 <dl class="row">
-                                    <dt class="col-sm-2 text-muted small text-uppercase fw-bold">@Localizer[UIResources.Title]</dt>
-                                    <dd class="col-sm-10">
+                                    <dt class="col-sm-3 text-muted small text-uppercase fw-bold">@Localizer[UIResources.PageName]</dt>
+                                    <dd class="col-sm-9">
                                         @if (string.IsNullOrWhiteSpace(translation.Title))
                                         {
                                             <span class="text-muted">@Localizer[UIResources.None]</span>
@@ -51,8 +51,8 @@
                                         }
                                     </dd>
 
-                                    <dt class="col-sm-2 text-muted small text-uppercase fw-bold">URL</dt>
-                                    <dd class="col-sm-10 font-monospace">
+                                    <dt class="col-sm-3 text-muted small text-uppercase fw-bold">URL</dt>
+                                    <dd class="col-sm-9 font-monospace">
                                         @if (string.IsNullOrWhiteSpace(translation.Slug))
                                         {
                                             <span class="text-muted">@Localizer[UIResources.None]</span>

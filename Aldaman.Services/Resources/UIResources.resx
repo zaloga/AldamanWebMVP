@@ -1081,4 +1081,7 @@
   <data name="PageOrderInLocation" xml:space="preserve">
     <value>Pořadí stránky v rámci umístění</value>
   </data>
+  <data name="PageName" xml:space="preserve">
+    <value>Název stránky</value>
+  </data>
 </root>

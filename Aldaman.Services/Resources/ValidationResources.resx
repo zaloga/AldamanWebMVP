@@ -121,4 +121,7 @@
   <data name="DuplicatePlacementLocation" xml:space="preserve">
     <value>Každé umístění může být vybráno nejvýše jednou.</value>
   </data>
+  <data name="PageNameRequiredIfTranslationNotEmpty" xml:space="preserve">
+    <value>Název stránky je povinný, pokud vyplňujete obsah pro tento překlad.</value>
+  </data>
 </root>

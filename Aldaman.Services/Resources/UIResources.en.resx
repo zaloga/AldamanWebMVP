@@ -1081,4 +1081,7 @@
   <data name="PageOrderInLocation" xml:space="preserve">
     <value>Page order within location</value>
   </data>
+  <data name="PageName" xml:space="preserve">
+    <value>Page Name</value>
+  </data>
 </root>

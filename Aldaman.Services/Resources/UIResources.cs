@@ -382,4 +382,5 @@ public sealed class UIResources
     public const string InvalidRequestPayload = nameof(InvalidRequestPayload);
     public const string ContentOrderInPage = nameof(ContentOrderInPage);
     public const string PageOrderInLocation = nameof(PageOrderInLocation);
+    public const string PageName = nameof(PageName);
 }

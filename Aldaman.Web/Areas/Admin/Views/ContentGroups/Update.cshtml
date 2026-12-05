@@ -38,8 +38,8 @@
                                     <input type="hidden" asp-for="Translations[i].CultureCode" />
                                     
                                     <div class="mb-3">
-                                        <label asp-for="Translations[i].Title" class="form-label fw-medium">@Localizer[UIResources.Title] (@culture.ToUpper())</label>
-                                        <input asp-for="Translations[i].Title" class="form-control" placeholder="@Localizer[UIResources.Title] (@culture.ToUpper())..." />
+                                        <label asp-for="Translations[i].Title" class="form-label fw-medium">@Localizer[UIResources.PageName] (@culture.ToUpper())</label>
+                                        <input asp-for="Translations[i].Title" class="form-control" placeholder="@Localizer[UIResources.PageName] (@culture.ToUpper())..." />
                                         <span asp-validation-for="Translations[i].Title" class="text-danger"></span>
                                     </div>
 
