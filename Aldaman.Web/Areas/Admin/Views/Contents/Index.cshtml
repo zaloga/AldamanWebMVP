@@ -16,37 +16,15 @@
     }
 }
 
-<div class="mb-4 p-3 bg-light border shadow rounded-4">
-    <form method="get" class="row g-2 align-items-center">
-        @if (Model.IsDeleted)
-        {
-            <input type="hidden" name="deleted" value="true" />
-        }
-        <input type="hidden" name="@SortByConstants.SortBy" value="@Model.SortBy" />
-        <input type="hidden" name="@SortByConstants.SortDescending" value="@Model.SortDescending.ToString().ToLowerInvariant()" />
-        <div class="col-12 col-xl-auto col-lg-auto">
-            @await Html.PartialAsync("_AdminNavTabs", new AdminNavTabsViewModel
-            {
-                IsDeleted = Model.IsDeleted,
-                ActiveTitle = Localizer[UIResources.Contents].Value,
-                DeletedTitle = Localizer[UIResources.DeletedContents].Value,
-                ActiveIcon = "bi-files"
-            })
-        </div>
-        <div class="col-12 col-md col-lg">
-            <div class="input-group">
-                <span class="input-group-text border-end-0 rounded-start-4">
-                    <i class="bi bi-search" style="font-size: 18px;"></i>
-                </span>
-                <input type="text" name="SearchTerm" class="form-control border-start-0 rounded-end-4" placeholder="@Localizer[UIResources.Search]..." value="@Context.Request.Query["SearchTerm"]">
-            </div>
-        </div>
-        <div class="col-12 col-md-auto col-lg-auto d-flex gap-2">
-            <button type="submit" class="btn btn-outline-primary flex-grow-1 flex-md-grow-0">@Localizer[UIResources.Filter]</button>
-            <button type="button" data-action="clear-filter" data-default-sort-by="@SortByConstants.CreatedAt" data-default-sort-desc="true" class="btn btn-outline-secondary flex-grow-1 flex-md-grow-0">@Localizer[UIResources.Clear]</button>
-        </div>
-    </form>
-</div>
+@await Html.PartialAsync("_AdminFilterBar", new AdminFilterBarViewModel
+{
+    PagedResult = Model,
+    ActiveTitle = Localizer[UIResources.Contents].Value,
+    DeletedTitle = Localizer[UIResources.DeletedContents].Value,
+    ActiveIcon = "bi-files",
+    DefaultSortBy = SortByConstants.CreatedAt,
+    DefaultSortDescending = true
+})
 
 <div class="bg-light border shadow rounded-4 overflow-hidden mb-4">
     <div class="table-responsive">
