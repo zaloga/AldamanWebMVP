@@ -1,16 +1,12 @@
 @model Aldaman.Web.ViewModels.Admin.AdminNavTabsViewModel
 
-<ul class="nav mb-0 d-inline-flex flex-nowrap gap-1">
-    <li class="nav-item">
-        <a class="btn py-1 px-2 px-sm-3 d-inline-flex align-items-center @(!Model.IsDeleted ? "btn-outline-primary pe-none" : "btn-outline-secondary border-0")" asp-action="Index" asp-route-deleted="false">
-            <i class="bi @Model.ActiveIcon me-1"></i>
-            <span>@Model.ActiveTitle</span>
-        </a>
-    </li>
-    <li class="nav-item">
-        <a class="btn py-1 px-2 px-sm-3 d-inline-flex align-items-center @(Model.IsDeleted ? "btn-outline-danger pe-none" : "btn-outline-secondary border-0")" asp-action="Index" asp-route-deleted="true">
-            <i class="bi @Model.DeletedIcon me-1"></i>
-            <span>@Model.DeletedTitle</span>
-        </a>
-    </li>
-</ul>
+<div class="btn-group" role="group">
+    <a class="btn px-3 rounded-start-4 d-inline-flex align-items-center @(!Model.IsDeleted ? "btn-outline-primary border-primary-subtle bg-primary bg-opacity-10 pe-none z-1" : "btn-outline-secondary border-secondary-subtle")" asp-action="Index" asp-route-deleted="false">
+        <i class="bi @Model.ActiveIcon me-1"></i>
+        <span>@Model.ActiveTitle</span>
+    </a>
+    <a class="btn px-3 rounded-end-4 d-inline-flex align-items-center @(Model.IsDeleted ? "btn-outline-danger border-danger-subtle bg-danger bg-opacity-10 pe-none z-1" : "btn-outline-secondary border-secondary-subtle")" asp-action="Index" asp-route-deleted="true">
+        <i class="bi @Model.DeletedIcon me-1"></i>
+        <span>@Model.DeletedTitle</span>
+    </a>
+</div>
