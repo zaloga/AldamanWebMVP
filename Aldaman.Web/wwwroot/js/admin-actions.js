@@ -25,6 +25,13 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
+    // Prevent dropdown menus inside .table-responsive from being clipped by overflow
+    document.querySelectorAll('.table-responsive [data-bs-toggle="dropdown"]').forEach(function (el) {
+        if (!el.hasAttribute('data-bs-popper-config')) {
+            el.setAttribute('data-bs-popper-config', '{"strategy":"fixed"}');
+        }
+    });
+
     // Shared event delegation for buttons with data-action
     document.addEventListener('click', function (event) {
         // Delete / Hard-delete / Restore / Renew buttons
