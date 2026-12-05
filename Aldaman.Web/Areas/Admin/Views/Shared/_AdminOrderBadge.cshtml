@@ -1,0 +1,10 @@
+@model AdminOrderBadgeViewModel
+@{
+    string extraClasses = string.IsNullOrWhiteSpace(Model.CssClass) ? string.Empty : $" {Model.CssClass}";
+}
+<span class="badge fw-medium text-body border border-secondary opacity-50 user-select-none@extraClasses"
+      style="cursor: default; min-width: 1.5rem;"
+      data-bs-toggle="tooltip"
+      data-bs-placement="top"
+      title="@Model.Tooltip"
+      aria-label="@Model.Tooltip">@Model.Order</span>

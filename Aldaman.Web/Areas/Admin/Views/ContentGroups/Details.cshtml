@@ -96,8 +96,15 @@
                                     @foreach (var item in Model.SelectedItems.OrderBy(x => x.Order))
                                     {
                                         <tr>
-                                            <td><span class="badge bg-secondary">@(item.Order + 1)</span></td>
-                                            <td class="fw-medium">@item.Title</td>
+                                            <td>
+                                                <partial name="_AdminOrderBadge" model="new AdminOrderBadgeViewModel { Order = item.Order + 1, Tooltip = Localizer[UIResources.ContentOrderInPage].Value }" />
+                                            </td>
+                                            <td class="fw-medium">
+                                                <div class="d-flex align-items-center gap-2">
+                                                    <partial name="_AdminStatusDot" model="new AdminStatusDotViewModel { IsDeleted = item.IsDeleted, IsPublished = item.IsPublished }" />
+                                                    <span>@item.Title</span>
+                                                </div>
+                                            </td>
                                             <td class="font-monospace small text-muted">/@item.Slug</td>
                                         </tr>
                                     }
@@ -184,7 +191,7 @@
                                             {
                                                 <span>@placement.PlaceToShow</span>
                                             }
-                                            <span class="badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle" title="@Localizer[UIResources.Order]">@placement.Order</span>
+                                            <partial name="_AdminOrderBadge" model="new AdminOrderBadgeViewModel { Order = placement.Order, Tooltip = Localizer[UIResources.PageOrderInLocation].Value }" />
                                         </span>
                                     }
                                 </div>

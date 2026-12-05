@@ -331,6 +331,8 @@ public sealed class ContentGroupService : IContentGroupService
             .Select(p => new
             {
                 p.Id,
+                p.IsPublished,
+                p.IsDeleted,
                 Translation = p.Translations
                     .OrderByDescending(t => culture == null || t.CultureCode == culture)
                     .Select(t => new { t.Title, t.Slug })
@@ -340,7 +342,9 @@ public sealed class ContentGroupService : IContentGroupService
             {
                 Id = x.Id,
                 Title = x.Translation != null ? x.Translation.Title : string.Empty,
-                Slug = x.Translation != null ? x.Translation.Slug : string.Empty
+                Slug = x.Translation != null ? x.Translation.Slug : string.Empty,
+                IsPublished = x.IsPublished,
+                IsDeleted = x.IsDeleted
             })
             .ToListAsync(ct);
     }

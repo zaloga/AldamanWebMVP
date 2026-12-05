@@ -1,0 +1,33 @@
+@model AdminStatusDotViewModel
+@{
+    string statusColorClass;
+    string statusText;
+    if (Model.IsDeleted)
+    {
+        statusColorClass = "bg-danger";
+        statusText = Localizer[UIResources.Deleted].Value;
+    }
+    else if (Model.IsPublished)
+    {
+        statusColorClass = "bg-success";
+        statusText = Localizer[UIResources.Published].Value;
+    }
+    else if (Model.IsConcept)
+    {
+        statusColorClass = "bg-warning";
+        statusText = Localizer[UIResources.Draft].Value;
+    }
+    else
+    {
+        statusColorClass = "bg-secondary";
+        statusText = string.Empty;
+    }
+
+    string extraClasses = string.IsNullOrWhiteSpace(Model.CssClass) ? string.Empty : $" {Model.CssClass}";
+}
+<span class="rounded-circle d-inline-block flex-shrink-0 opacity-50 @statusColorClass@extraClasses"
+      style="width: 10px; height: 10px;"
+      data-bs-toggle="tooltip"
+      data-bs-placement="top"
+      title="@statusText"
+      aria-label="@statusText"></span>

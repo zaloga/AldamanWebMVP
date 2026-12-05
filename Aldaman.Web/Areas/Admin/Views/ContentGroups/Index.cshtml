@@ -87,12 +87,7 @@
                                                    title="@placementLabel"
                                                    aria-label="@placementLabel"></i>
                                             }
-                                            <span class="badge fw-medium text-body border border-secondary opacity-50 user-select-none"
-                                                  style="cursor: default; min-width: 1.5rem;"
-                                                  data-bs-toggle="tooltip"
-                                                  data-bs-placement="top"
-                                                  title="@Localizer[UIResources.PageOrderInLocation]"
-                                                  aria-label="@Localizer[UIResources.PageOrderInLocation]">@placement.Order</span>
+                                            <partial name="_AdminOrderBadge" model="new AdminOrderBadgeViewModel { Order = placement.Order, Tooltip = Localizer[UIResources.PageOrderInLocation].Value }" />
                                             @if (placementIconClass is null)
                                             {
                                                 <span>@placementLabel</span>
@@ -113,41 +108,9 @@
                                     @for (int i = 0; i < item.Contents.Count; i++)
                                     {
                                         var content = item.Contents[i];
-                                        string statusColorClass;
-                                        string statusText;
-                                        if (content.IsDeleted)
-                                        {
-                                            statusColorClass = "bg-danger";
-                                            statusText = Localizer[UIResources.Deleted].Value;
-                                        }
-                                        else if (content.IsPublished)
-                                        {
-                                            statusColorClass = "bg-success";
-                                            statusText = Localizer[UIResources.Published].Value;
-                                        }
-                                        else if (content.IsConcept)
-                                        {
-                                            statusColorClass = "bg-warning";
-                                            statusText = Localizer[UIResources.Draft].Value;
-                                        }
-                                        else
-                                        {
-                                            statusColorClass = "bg-secondary";
-                                            statusText = string.Empty;
-                                        }
                                         <li class="d-flex align-items-center gap-2">
-                                            <span class="rounded-circle d-inline-block flex-shrink-0 opacity-50 @statusColorClass"
-                                                  style="width: 10px; height: 10px;"
-                                                  data-bs-toggle="tooltip"
-                                                  data-bs-placement="top"
-                                                  title="@statusText"
-                                                  aria-label="@statusText"></span>
-                                            <span class="badge fw-medium text-body border border-secondary opacity-50 user-select-none"
-                                                  style="cursor: default; min-width: 1.5rem;"
-                                                  data-bs-toggle="tooltip"
-                                                  data-bs-placement="top"
-                                                  title="@Localizer[UIResources.ContentOrderInPage]"
-                                                  aria-label="@Localizer[UIResources.ContentOrderInPage]">@(i + 1)</span>
+                                            <partial name="_AdminStatusDot" model="new AdminStatusDotViewModel { IsDeleted = content.IsDeleted, IsPublished = content.IsPublished }" />
+                                            <partial name="_AdminOrderBadge" model="new AdminOrderBadgeViewModel { Order = i + 1, Tooltip = Localizer[UIResources.ContentOrderInPage].Value }" />
                                             @if (Model.IsDeleted)
                                             {
                                                 <span class="text-muted">@content.Title</span>

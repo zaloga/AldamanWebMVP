@@ -86,7 +86,7 @@
                             </button>
                         </div>
 
-                        <div id="selectedItemsContainer" class="list-group">
+                        <div id="selectedItemsContainer" class="list-group" data-order-title="@Localizer[UIResources.ContentOrderInPage]">
                             <div class="empty-items-message text-muted text-center py-3 bg-light rounded border @(Model.SelectedItems.Any() ? "d-none" : "")">
                                 @Localizer[UIResources.NoContentsSelected]
                             </div>
@@ -95,7 +95,8 @@
                                 var item = Model.SelectedItems[i];
                                 <div class="list-group-item d-flex justify-content-between align-items-center content-group-item-row p-2 mb-1 bg-white border rounded">
                                     <div class="d-flex align-items-center gap-2 text-truncate me-2">
-                                        <span class="badge bg-secondary order-badge">@(i + 1)</span>
+                                        <partial name="_AdminStatusDot" model="new AdminStatusDotViewModel { IsDeleted = item.IsDeleted, IsPublished = item.IsPublished }" />
+                                        <partial name="_AdminOrderBadge" model='new AdminOrderBadgeViewModel { Order = i + 1, Tooltip = Localizer[UIResources.ContentOrderInPage].Value, CssClass = "order-badge" }' />
                                         <span class="fw-medium text-dark text-truncate">@item.Title</span>
                                         <span class="text-muted small font-monospace d-none d-md-inline">/@item.Slug</span>
                                     </div>
@@ -104,6 +105,8 @@
                                         <input type="hidden" class="item-title-input" name="SelectedItems[@i].Title" value="@item.Title" />
                                         <input type="hidden" class="item-slug-input" name="SelectedItems[@i].Slug" value="@item.Slug" />
                                         <input type="hidden" class="item-order-input" name="SelectedItems[@i].Order" value="@i" />
+                                        <input type="hidden" class="item-is-published-input" name="SelectedItems[@i].IsPublished" value="@item.IsPublished.ToString().ToLowerInvariant()" />
+                                        <input type="hidden" class="item-is-deleted-input" name="SelectedItems[@i].IsDeleted" value="@item.IsDeleted.ToString().ToLowerInvariant()" />
                                         <button type="button" class="btn btn-outline-secondary btn-sm btn-move-up" title="@Localizer[UIResources.MoveUp]" @(i == 0 ? "disabled" : "")>
                                             <i class="bi bi-arrow-up"></i>
                                         </button>
@@ -203,7 +206,30 @@
                             <option value="">-- @Localizer[UIResources.SelectContent] --</option>
                             @foreach (var contentItem in Model.AvailableContents)
                             {
-                                <option value="@contentItem.Id" data-title="@contentItem.Title" data-slug="@contentItem.Slug">
+                                string statusClass;
+                                string statusText;
+                                if (contentItem.IsDeleted)
+                                {
+                                    statusClass = "bg-danger";
+                                    statusText = Localizer[UIResources.Deleted].Value;
+                                }
+                                else if (contentItem.IsPublished)
+                                {
+                                    statusClass = "bg-success";
+                                    statusText = Localizer[UIResources.Published].Value;
+                                }
+                                else
+                                {
+                                    statusClass = "bg-warning";
+                                    statusText = Localizer[UIResources.Draft].Value;
+                                }
+                                <option value="@contentItem.Id"
+                                        data-title="@contentItem.Title"
+                                        data-slug="@contentItem.Slug"
+                                        data-is-published="@contentItem.IsPublished.ToString().ToLowerInvariant()"
+                                        data-is-deleted="@contentItem.IsDeleted.ToString().ToLowerInvariant()"
+                                        data-status-class="@statusClass"
+                                        data-status-text="@statusText">
                                     @contentItem.Title (@contentItem.Slug)
                                 </option>
                             }

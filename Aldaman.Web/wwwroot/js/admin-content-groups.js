@@ -36,10 +36,14 @@ document.addEventListener('DOMContentLoaded', function () {
             const orderInput = row.querySelector('.item-order-input');
             const titleInput = row.querySelector('.item-title-input');
             const slugInput = row.querySelector('.item-slug-input');
+            const isPublishedInput = row.querySelector('.item-is-published-input');
+            const isDeletedInput = row.querySelector('.item-is-deleted-input');
 
             if (idInput) idInput.name = `SelectedItems[${index}].Id`;
             if (titleInput) titleInput.name = `SelectedItems[${index}].Title`;
             if (slugInput) slugInput.name = `SelectedItems[${index}].Slug`;
+            if (isPublishedInput) isPublishedInput.name = `SelectedItems[${index}].IsPublished`;
+            if (isDeletedInput) isDeletedInput.name = `SelectedItems[${index}].IsDeleted`;
             if (orderInput) {
                 orderInput.name = `SelectedItems[${index}].Order`;
                 orderInput.value = index;
@@ -97,6 +101,11 @@ document.addEventListener('DOMContentLoaded', function () {
             const itemId = selectedOption.value;
             const itemTitle = selectedOption.getAttribute('data-title') || selectedOption.text.trim();
             const itemSlug = selectedOption.getAttribute('data-slug') || '';
+            const itemIsPublished = selectedOption.getAttribute('data-is-published') || 'false';
+            const itemIsDeleted = selectedOption.getAttribute('data-is-deleted') || 'false';
+            const statusClass = selectedOption.getAttribute('data-status-class') || 'bg-secondary';
+            const statusText = selectedOption.getAttribute('data-status-text') || '';
+            const orderTitle = container.getAttribute('data-order-title') || '';
 
             // Check if already in list
             const selectedIds = new Set(getSelectedIds());
@@ -118,7 +127,18 @@ document.addEventListener('DOMContentLoaded', function () {
             row.className = 'list-group-item d-flex justify-content-between align-items-center content-group-item-row p-2 mb-1 bg-white border rounded';
             row.innerHTML = `
                 <div class="d-flex align-items-center gap-2 text-truncate me-2">
-                    <span class="badge bg-secondary order-badge">1</span>
+                    <span class="rounded-circle d-inline-block flex-shrink-0 opacity-50 ${statusClass}"
+                          style="width: 10px; height: 10px;"
+                          data-bs-toggle="tooltip"
+                          data-bs-placement="top"
+                          title="${statusText}"
+                          aria-label="${statusText}"></span>
+                    <span class="badge fw-medium text-body border border-secondary opacity-50 user-select-none order-badge"
+                          style="cursor: default; min-width: 1.5rem;"
+                          data-bs-toggle="tooltip"
+                          data-bs-placement="top"
+                          title="${orderTitle}"
+                          aria-label="${orderTitle}">1</span>
                     <span class="fw-medium text-dark text-truncate">${itemTitle}</span>
                     <span class="text-muted small font-monospace d-none d-md-inline">/${itemSlug}</span>
                 </div>
@@ -127,6 +147,8 @@ document.addEventListener('DOMContentLoaded', function () {
                     <input type="hidden" class="item-title-input" value="${itemTitle}" />
                     <input type="hidden" class="item-slug-input" value="${itemSlug}" />
                     <input type="hidden" class="item-order-input" value="0" />
+                    <input type="hidden" class="item-is-published-input" value="${itemIsPublished}" />
+                    <input type="hidden" class="item-is-deleted-input" value="${itemIsDeleted}" />
                     <button type="button" class="btn btn-outline-secondary btn-sm btn-move-up" title="Move Up">
                         <i class="bi bi-arrow-up"></i>
                     </button>
@@ -141,6 +163,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
             container.appendChild(row);
             updateIndicesAndOrders();
+
+            if (typeof bootstrap !== 'undefined' && bootstrap.Tooltip) {
+                row.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(el => new bootstrap.Tooltip(el));
+            }
 
             // Close modal
             if (modalEl && typeof bootstrap !== 'undefined' && bootstrap.Modal) {
