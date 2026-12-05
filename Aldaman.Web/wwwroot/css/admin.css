@@ -43,23 +43,49 @@
 .quill-gallery[data-columns="auto"] {
     grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
 }
-.quill-gallery[data-columns="1"] { grid-template-columns: 1fr; }
-.quill-gallery[data-columns="2"] { grid-template-columns: repeat(2, 1fr); }
-.quill-gallery[data-columns="3"] { grid-template-columns: repeat(3, 1fr); }
-.quill-gallery[data-columns="4"] { grid-template-columns: repeat(4, 1fr); }
-.quill-gallery[data-columns="5"] { grid-template-columns: repeat(5, 1fr); }
-.quill-gallery[data-columns="6"] { grid-template-columns: repeat(6, 1fr); }
 
-.quill-gallery[data-gap="sm"] { gap: 8px; }
-.quill-gallery[data-gap="md"] { gap: 16px; }
-.quill-gallery[data-gap="lg"] { gap: 24px; }
+.quill-gallery[data-columns="1"] {
+    grid-template-columns: 1fr;
+}
+
+.quill-gallery[data-columns="2"] {
+    grid-template-columns: repeat(2, 1fr);
+}
+
+.quill-gallery[data-columns="3"] {
+    grid-template-columns: repeat(3, 1fr);
+}
+
+.quill-gallery[data-columns="4"] {
+    grid-template-columns: repeat(4, 1fr);
+}
+
+.quill-gallery[data-columns="5"] {
+    grid-template-columns: repeat(5, 1fr);
+}
+
+.quill-gallery[data-columns="6"] {
+    grid-template-columns: repeat(6, 1fr);
+}
+
+.quill-gallery[data-gap="sm"] {
+    gap: 8px;
+}
+
+.quill-gallery[data-gap="md"] {
+    gap: 16px;
+}
+
+.quill-gallery[data-gap="lg"] {
+    gap: 24px;
+}
 
 .quill-gallery-item {
     position: relative;
     overflow: hidden;
     border-radius: 6px;
     background-color: #f8f9fa;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
     aspect-ratio: 4 / 3;
 }
 
@@ -100,7 +126,7 @@
     align-items: center;
     gap: 6px;
     cursor: pointer;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
     z-index: 10;
 }
 
@@ -132,7 +158,7 @@
 .gallery-picker-card:hover {
     border-color: #0d6efd;
     transform: translateY(-2px);
-    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
 }
 
 .gallery-picker-card.is-selected {
@@ -153,7 +179,7 @@
     width: 24px;
     height: 24px;
     border-radius: 50%;
-    background: rgba(255,255,255,0.9);
+    background: rgba(255, 255, 255, 0.9);
     border: 2px solid #adb5bd;
     display: flex;
     align-items: center;
@@ -167,4 +193,16 @@
     background: #0d6efd;
     border-color: #0d6efd;
     color: #ffffff;
-}
+}
+
+/* Hide native number input spinners for custom order input groups */
+.placement-order-input::-webkit-inner-spin-button,
+.placement-order-input::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.placement-order-input {
+    -moz-appearance: textfield;
+    appearance: textfield;
+}

@@ -154,14 +154,27 @@
                                                 else { @value }
                                             </label>
                                         </div>
-                                        <input type="number"
-                                               name="Placements[@i].Order"
-                                               value="@placement.Order"
-                                               class="form-control form-control-sm text-center placement-order-input"
-                                               style="width: 80px;"
-                                               aria-label="@Localizer[UIResources.Order]"
-                                               title="@Localizer[UIResources.Order]"
-                                               @(placement.IsSelected ? "" : "disabled") />
+                                        <div class="input-group input-group-sm" style="width: 100px;">
+                                            <button type="button"
+                                                    class="btn btn-light border btn-placement-order-dec"
+                                                    aria-label="-"
+                                                    @(placement.IsSelected ? "" : "disabled")>
+                                                −
+                                            </button>
+                                            <input type="number"
+                                                   name="Placements[@i].Order"
+                                                   value="@placement.Order"
+                                                   class="form-control text-center placement-order-input"
+                                                   aria-label="@Localizer[UIResources.Order]"
+                                                   title="@Localizer[UIResources.Order]"
+                                                   @(placement.IsSelected ? "" : "disabled") />
+                                            <button type="button"
+                                                    class="btn btn-light border btn-placement-order-inc"
+                                                    aria-label="+"
+                                                    @(placement.IsSelected ? "" : "disabled")>
+                                                +
+                                            </button>
+                                        </div>
                                     </div>
                                 }
                             </div>

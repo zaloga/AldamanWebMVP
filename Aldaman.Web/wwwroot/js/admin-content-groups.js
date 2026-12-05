@@ -5,10 +5,34 @@ document.addEventListener('DOMContentLoaded', function () {
         placementsContainer.querySelectorAll('.placement-row').forEach(function (row) {
             const checkbox = row.querySelector('.placement-checkbox');
             const orderInput = row.querySelector('.placement-order-input');
+            const decBtn = row.querySelector('.btn-placement-order-dec');
+            const incBtn = row.querySelector('.btn-placement-order-inc');
+
+            function syncDisabledState() {
+                const isDisabled = !checkbox.checked;
+                orderInput.disabled = isDisabled;
+                if (decBtn) decBtn.disabled = isDisabled;
+                if (incBtn) incBtn.disabled = isDisabled;
+            }
+
             if (checkbox && orderInput) {
-                orderInput.disabled = !checkbox.checked;
-                checkbox.addEventListener('change', function () {
-                    orderInput.disabled = !checkbox.checked;
+                syncDisabledState();
+                checkbox.addEventListener('change', syncDisabledState);
+            }
+
+            if (decBtn && orderInput) {
+                decBtn.addEventListener('click', function () {
+                    if (orderInput.disabled) return;
+                    orderInput.stepDown();
+                    orderInput.dispatchEvent(new Event('change', { bubbles: true }));
+                });
+            }
+
+            if (incBtn && orderInput) {
+                incBtn.addEventListener('click', function () {
+                    if (orderInput.disabled) return;
+                    orderInput.stepUp();
+                    orderInput.dispatchEvent(new Event('change', { bubbles: true }));
                 });
             }
         });
